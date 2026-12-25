@@ -581,88 +581,7 @@
     function setLang(lang) {
       state.lang = lang;
       saveState();
-  
-    // Real Supabase Online Sync Helper (graceful fallback to localStorage if keys not set)
-    let sbClient = null;
-    let isOnlineMode = false;
-
-    function initSupabaseIfConfigured() {
-      const cfg = window.MCCOHASSO_SUPABASE || {};
-      const uEl = document.getElementById("sb-url");
-      const kEl = document.getElementById("sb-key");
-      if (uEl && cfg.url) uEl.value = cfg.url;
-      if (kEl && cfg.anonKey) kEl.value = cfg.anonKey;
-
-      if (window.supabase && cfg.url && cfg.anonKey && cfg.url.startsWith("https://")) {
-        try {
-          sbClient = window.supabase.createClient(cfg.url, cfg.anonKey);
-          isOnlineMode = true;
-          console.log("MCCOHASSO: Supabase online client initialized.");
-        } catch (err) {
-          console.warn("Supabase init failed, using localStorage fallback:", err);
-          isOnlineMode = false;
-        }
-      }
-    }
-
-    async function syncFromSupabase() {
-      if (!isOnlineMode || !sbClient) return;
-      try {
-        const { data: bRows } = await sbClient.from("branding").select("*").eq("id", 1).maybeSingle();
-        if (bRows) {
-          state.branding.banner = bRows.banner_url || state.branding.banner;
-          state.branding.logo = bRows.logo_url || state.branding.logo;
-          state.branding.stamp = bRows.stamp_url || state.branding.stamp;
-          state.branding.watermarkPhoto = bRows.watermark_photo_url || state.branding.watermarkPhoto;
-          state.branding.watermarkText = bRows.watermark_text || state.branding.watermarkText;
-          state.academicYear = bRows.academic_year || state.academicYear;
-          state.autoLogoutEnabled = bRows.auto_logout_enabled ?? state.autoLogoutEnabled;
-        }
-        const { data: mRows } = await sbClient.from("ministries").select("*");
-        if (mRows && mRows.length) {
-          state.ministries = state.ministries.map(dm => {
-            const remote = mRows.find(r => r.code === dm.code);
-            if (!remote) return dm;
-            return {
-              ...dm,
-              officer: remote.officer || dm.officer,
-              phone: remote.phone || dm.phone,
-              reg: remote.reg || dm.reg,
-              dp: remote.dp_url || dm.dp,
-              sig: remote.sig_url || dm.sig,
-              mustChangePass: remote.must_change_pass ?? dm.mustChangePass,
-              oneTimePass: remote.one_time_pass ?? dm.oneTimePass
-            };
-          });
-        }
-        saveState();
-        syncChrome();
-        if (sessionMinistry) renderPortal();
-      } catch (e) {
-        console.warn("Supabase sync skipped:", e);
-      }
-    }
-
-    async function pushBrandingToSupabase() {
-      if (!isOnlineMode || !sbClient || !canManageBranding()) return;
-      const b = state.branding;
-      await sbClient.from("branding").upsert({
-        id: 1,
-        banner_url: b.banner,
-        logo_url: b.logo,
-        stamp_url: b.stamp,
-        watermark_photo_url: b.watermarkPhoto,
-        watermark_text: b.watermarkText,
-        academic_year: state.academicYear,
-        auto_logout_enabled: state.autoLogoutEnabled,
-        updated_by: sessionMinistry,
-        updated_at: new Date().toISOString()
-      });
-    }
-
-    initSupabaseIfConfigured();
-    syncChrome();
-    syncFromSupabase();
+      syncChrome();
       if (sessionMinistry) renderPortal();
     }
 
@@ -1006,26 +925,7 @@
             <p><strong>${state.lang === "sw" ? "Muda" : "Time"}:</strong> ${c.createdAt}</p>
           </div>
           <script>window.print();<\/script>
-        
-  <!-- SUPABASE ONLINE CONFIG -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    window.MCCOHASSO_SUPABASE = {
-      url: localStorage.getItem("MCCOHASSO_SB_URL") || "",
-      anonKey: localStorage.getItem("MCCOHASSO_SB_KEY") || ""
-    };
-    function saveSupabaseConfig() {
-      const u = (document.getElementById("sb-url")?.value || "").trim();
-      const k = (document.getElementById("sb-key")?.value || "").trim();
-      localStorage.setItem("MCCOHASSO_SB_URL", u);
-      localStorage.setItem("MCCOHASSO_SB_KEY", k);
-      window.MCCOHASSO_SUPABASE = { url: u, anonKey: k };
-      alert("Supabase config saved. Reloading...");
-      location.reload();
-    }
-  </script>
-
-</body></html>
+        </body></html>
       `);
       w.document.close();
     }
@@ -1416,7 +1316,108 @@
       saveState(); addAudit("president", "ROTATE_YEAR", next); syncChrome(); renderPortal();
     }
 
+
+    // Real Supabase Online Sync Helper (graceful fallback to localStorage if keys not set)
+    let sbClient = null;
+    let isOnlineMode = false;
+
+    function initSupabaseIfConfigured() {
+      const cfg = window.MCCOHASSO_SUPABASE || {};
+      const uEl = document.getElementById("sb-url");
+      const kEl = document.getElementById("sb-key");
+      if (uEl && cfg.url) uEl.value = cfg.url;
+      if (kEl && cfg.anonKey) kEl.value = cfg.anonKey;
+
+      if (window.supabase && cfg.url && cfg.anonKey && cfg.url.startsWith("https://")) {
+        try {
+          sbClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+          isOnlineMode = true;
+          console.log("MCCOHASSO: Supabase online client initialized.");
+        } catch (err) {
+          console.warn("Supabase init failed, using localStorage fallback:", err);
+          isOnlineMode = false;
+        }
+      }
+    }
+
+    async function syncFromSupabase() {
+      if (!isOnlineMode || !sbClient) return;
+      try {
+        const { data: bRows } = await sbClient.from("branding").select("*").eq("id", 1).maybeSingle();
+        if (bRows) {
+          state.branding.banner = bRows.banner_url || state.branding.banner;
+          state.branding.logo = bRows.logo_url || state.branding.logo;
+          state.branding.stamp = bRows.stamp_url || state.branding.stamp;
+          state.branding.watermarkPhoto = bRows.watermark_photo_url || state.branding.watermarkPhoto;
+          state.branding.watermarkText = bRows.watermark_text || state.branding.watermarkText;
+          state.academicYear = bRows.academic_year || state.academicYear;
+          state.autoLogoutEnabled = bRows.auto_logout_enabled ?? state.autoLogoutEnabled;
+        }
+        const { data: mRows } = await sbClient.from("ministries").select("*");
+        if (mRows && mRows.length) {
+          state.ministries = state.ministries.map(dm => {
+            const remote = mRows.find(r => r.code === dm.code);
+            if (!remote) return dm;
+            return {
+              ...dm,
+              officer: remote.officer || dm.officer,
+              phone: remote.phone || dm.phone,
+              reg: remote.reg || dm.reg,
+              dp: remote.dp_url || dm.dp,
+              sig: remote.sig_url || dm.sig,
+              mustChangePass: remote.must_change_pass ?? dm.mustChangePass,
+              oneTimePass: remote.one_time_pass ?? dm.oneTimePass
+            };
+          });
+        }
+        saveState();
+        syncChrome();
+        if (sessionMinistry) renderPortal();
+      } catch (e) {
+        console.warn("Supabase sync skipped:", e);
+      }
+    }
+
+    async function pushBrandingToSupabase() {
+      if (!isOnlineMode || !sbClient || !canManageBranding()) return;
+      const b = state.branding;
+      await sbClient.from("branding").upsert({
+        id: 1,
+        banner_url: b.banner,
+        logo_url: b.logo,
+        stamp_url: b.stamp,
+        watermark_photo_url: b.watermarkPhoto,
+        watermark_text: b.watermarkText,
+        academic_year: state.academicYear,
+        auto_logout_enabled: state.autoLogoutEnabled,
+        updated_by: sessionMinistry,
+        updated_at: new Date().toISOString()
+      });
+    }
+
+    initSupabaseIfConfigured();
     syncChrome();
+    syncFromSupabase();
+  </script>
+  <!-- SUPABASE ONLINE CONFIG -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    window.MCCOHASSO_SUPABASE = {
+      url: localStorage.getItem("MCCOHASSO_SB_URL") || "",
+      anonKey: localStorage.getItem("MCCOHASSO_SB_KEY") || ""
+    };
+    function saveSupabaseConfig() {
+      const u = (document.getElementById("sb-url")?.value || "").trim();
+      const k = (document.getElementById("sb-key")?.value || "").trim();
+      localStorage.setItem("MCCOHASSO_SB_URL", u);
+      localStorage.setItem("MCCOHASSO_SB_KEY", k);
+      window.MCCOHASSO_SUPABASE = { url: u, anonKey: k };
+      alert("Supabase config saved. Reloading...");
+      location.reload();
+    }
+    initSupabaseIfConfigured();
+    syncChrome();
+    syncFromSupabase();
   </script>
 </body>
 </html>
