@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCCOHASSO — Serikali ya Wanafunzi (City College Mwanza Campus)</title>
+  <style>
+    :root {
+      --green: #0B4F1A;
+      --green-dark: #073311;
+      --green-soft: rgba(11, 79, 26, 0.12);
+      --red: #FF0000;
+      --red-soft: rgba(255, 0, 0, 0.12);
+      --gold: #FCD116;
+      --blue: #00A3DD;
+      --glass: rgba(255, 255, 255, 0.92);
+      --text: #0f1f14;
+      --muted: #4b6152;
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.24);
+      --shadow-md: 0 10px 28px rgba(11, 79, 26, 0.15);
+      --radius: 18px;
+      --header-offset: 112px;
+      --footer-offset: 56px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 15% 15%, #164924 0%, #091d10 55%, #040d07 100%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Fixed Chrome: Strip + Marquee + Header */
+    .fixed-top-chrome {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      box-shadow: var(--shadow-lg);
+    }
+    .tz-strip {
+      height: 6px;
+      background: linear-gradient(90deg, var(--green) 0% 35%, var(--gold) 35% 42%, #111 42% 85%, var(--gold) 85% 91%, var(--blue) 91% 100%);
+      width: 100%;
+    }
+    .marquee-wrap {
+      overflow: hidden;
+      background: linear-gradient(90deg, var(--green-dark), var(--green), #8f0000);
+      color: #fff;
+      padding: 7px 0;
+      border-bottom: 2px solid var(--gold);
+    }
+    .marquee-track {
+      display: inline-flex;
+      gap: 48px;
+      white-space: nowrap;
+      animation: marqueeScroll 28s linear infinite;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .topbar {
+      background: rgba(255, 255, 255, 0.97);
+      border-bottom: 3px solid var(--green);
+      padding: 10px 18px;
+    }
+    .topbar-inner {
+      max-width: 1340px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Fixed Footer */
+    footer.fixed-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: rgba(5, 16, 9, 0.97);
+      color: #dcebe0;
+      text-align: center;
+      padding: 12px 14px;
+      font-size: 0.85rem;
+      border-top: 2px solid var(--green);
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Identity Lock Images */
+    .identity-logo {
+      object-fit: contain;
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 0 !important;
+      filter: none !important;
+      transform: none !important;
+    }
+    .identity-banner {
+      object-fit: contain;
+      width: 100%;
+      max-height: 112px;
+      background: #ffffff;
+      border-radius: 0 !important;
+      filter: none !important;
+      transform: none !important;
+    }
+
+    /* Glass & Motion */
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: var(--shadow-lg);
+      border-radius: var(--radius);
+    }
+    .hover-lift {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+    .hover-lift:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 36px rgba(11, 79, 26, 0.24);
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-in { animation: fadeUp 0.38s ease both; }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--green), #147a2a);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(11, 79, 26, 0.3);
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, #147a2a, var(--red)); }
+    .btn-danger { background: linear-gradient(135deg, #b80000, var(--red)); color: #fff; }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--green);
+      border: 1.5px solid var(--green);
+    }
+    .btn-outline:hover { background: var(--green); color: #fff; }
+    .btn-sm { padding: 6px 11px; font-size: 0.8rem; border-radius: 9px; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(11, 79, 26, 0.25);
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--green);
+      box-shadow: 0 0 0 4px rgba(11, 79, 26, 0.14);
+    }
+    label { display: block; font-weight: 700; font-size: 0.84rem; margin-bottom: 5px; color: var(--green-dark); }
+
+    /* Views */
+    #login-gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--header-offset) + 18px) 14px calc(var(--footer-offset) + 22px);
+    }
+    .login-card { width: 100%; max-width: 520px; padding: 26px; }
+    .pass-wrap { position: relative; display: flex; align-items: center; }
+    .pass-wrap input { padding-right: 46px; }
+    .eye-btn {
+      position: absolute; right: 10px; background: none; border: none;
+      cursor: pointer; font-size: 1.15rem; padding: 4px 6px; color: var(--green);
+    }
+
+    #portal-app {
+      display: none;
+      min-height: 100vh;
+      padding: calc(var(--header-offset) + 16px) 14px calc(var(--footer-offset) + 26px);
+    }
+    .container { max-width: 1340px; margin: 0 auto; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .card { padding: 18px; margin-bottom: 16px; }
+    .stat-box {
+      padding: 15px; border-radius: 16px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.97), rgba(235,247,238,0.92));
+      border-left: 5px solid var(--green); box-shadow: var(--shadow-md);
+    }
+    .stat-box.red { border-left-color: var(--red); }
+    .stat-num { font-size: 1.7rem; font-weight: 900; color: var(--green-dark); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      padding: 9px 14px; border-radius: 12px;
+      border: 1.5px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.14); color: #fff;
+      font-weight: 700; cursor: pointer; transition: 0.2s;
+    }
+    .tab-btn.active, .tab-btn:hover { background: #fff; color: var(--green-dark); border-color: #fff; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid rgba(11,79,26,0.14); text-align: left; }
+    th { background: var(--green-soft); color: var(--green-dark); font-weight: 800; }
+
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 800; background: var(--green-soft); color: var(--green-dark);
+    }
+    .badge.red { background: var(--red-soft); color: var(--red); }
+    .badge.gold { background: rgba(252,209,22,0.35); color: #5c4900; }
+
+    /* Modal for Forced Password Change */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(4, 13, 7, 0.78);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-card { width: 100%; max-width: 440px; padding: 24px; }
+
+    /* Official Sheet */
+    .official-sheet {
+      position: relative; background: #fff; color: #111;
+      border: 2px solid var(--green); border-radius: 12px; padding: 24px; overflow: hidden;
+    }
+    .watermark-layer {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      pointer-events: none; opacity: 0.14; z-index: 0; transform: rotate(-24deg);
+      font-size: 2.2rem; font-weight: 900; color: var(--green); text-align: center;
+    }
+    .watermark-layer img { max-width: 260px; max-height: 260px; object-fit: contain; }
+    .sheet-content { position: relative; z-index: 1; }
+    .stamp-box {
+      width: 126px; height: 126px; border: 3px dashed var(--red); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      font-size: 0.72rem; font-weight: 900; color: var(--red); transform: rotate(-12deg);
+      overflow: hidden; background: rgba(255,255,255,0.88);
+    }
+    .stamp-box img { width: 100%; height: 100%; object-fit: contain; }
+
+    #toast {
+      position: fixed; bottom: calc(var(--footer-offset) + 14px); right: 18px; z-index: 110;
+      background: var(--green-dark); color: #fff; padding: 12px 18px; border-radius: 12px;
+      border-left: 5px solid var(--gold); box-shadow: var(--shadow-lg); display: none;
+      max-width: 360px; font-weight: 700;
+    }
+
+    @media print {
+      .fixed-top-chrome, .fixed-footer, .tabs, .no-print, #toast { display: none !important; }
+      body { background: #fff !important; }
+      #portal-app { padding: 0 !important; }
+      .official-sheet { border: 2px solid #000; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- FIXED TOP CHROME: Strip + Marquee + Header -->
+  <div class="fixed-top-chrome">
+    <div class="tz-strip"></div>
+    <div class="marquee-wrap">
+      <div class="marquee-track" id="marquee-track"></div>
+    </div>
+    <header class="topbar" id="main-header">
+      <div class="topbar-inner">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img id="top-logo" src="LOGO.png" alt="Logo" class="identity-logo" style="width:42px; height:42px;" onerror="this.style.display='none'" />
+          <div>
+            <div style="font-weight:900; color:var(--green-dark); font-size:1rem;" id="header-title"></div>
+            <div style="font-size:0.74rem; color:var(--muted);" id="header-sub"></div>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;" id="header-actions">
+          <span class="badge" id="online-mode-badge">LOCAL</span>
+          <span class="badge gold" id="auto-logout-timer" style="display:none;"></span>
+          <button class="btn btn-sm btn-outline" onclick="setLang('sw')">SW</button>
+          <button class="btn btn-sm btn-outline" onclick="setLang('en')">EN</button>
+          <button class="btn btn-sm btn-danger" id="btn-logout" style="display:none;" onclick="logout('manual')"></button>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <!-- LOGIN GATE -->
+  <section id="login-gate">
+    <div class="glass login-card anim-in">
+      <div style="background:#fff; padding:8px; border:1px solid rgba(11,79,26,0.18); margin-bottom:14px; text-align:center;">
+        <img id="gate-banner" src="MCCOHASSO BUNNER.png" alt="MCCOHASSO Banner" class="identity-banner" onerror="this.style.display='none'" />
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div style="margin-bottom:12px;">
+          <label id="lbl-ministry" for="login-ministry"></label>
+          <select id="login-ministry" required></select>
+        </div>
+        <div style="margin-bottom:12px;">
+          <label id="lbl-username" for="login-username"></label>
+          <input id="login-username" type="text" required autocomplete="username" />
+        </div>
+        <div style="margin-bottom:16px;">
+          <label id="lbl-password" for="login-password"></label>
+          <div class="pass-wrap">
+            <input id="login-password" type="password" required autocomplete="current-password" />
+            <button type="button" class="eye-btn" onclick="togglePass('login-password')" aria-label="Toggle password">👁️</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:12px;" id="btn-login"></button>
+      </form>
+
+      
+      <div style="margin-top:12px;padding:10px;border-radius:12px;background:rgba(11,79,26,0.06);border:1px dashed rgba(11,79,26,0.3);">
+        <div style="font-size:0.78rem;font-weight:800;color:var(--green-dark);margin-bottom:6px;">Supabase Online Config (Hiari / Ukishapata Keys)</div>
+        <input id="sb-url" placeholder="https://xxxx.supabase.co" style="margin-bottom:6px;font-size:0.8rem;padding:7px 9px;" />
+        <input id="sb-key" placeholder="Supabase anon key" style="margin-bottom:6px;font-size:0.8rem;padding:7px 9px;" />
+        <button type="button" class="btn btn-sm btn-outline" onclick="saveSupabaseConfig()">Hifadhi Supabase Keys</button>
+      </div>
+
+      <div id="login-hint" style="margin-top:14px; padding:11px; border-radius:12px; background:var(--green-soft); font-size:0.78rem; color:var(--green-dark);"></div>
+    </div>
+  </section>
+
+  <!-- PORTAL APP -->
+  <section id="portal-app">
+    <main class="container">
+      <div class="tabs no-print" id="nav-tabs"></div>
+      <div id="tab-content"></div>
+    </main>
+  </section>
+
+  <!-- FORCED PASSWORD CHANGE MODAL -->
+  <div class="modal-backdrop" id="force-pass-modal">
+    <div class="glass modal-card anim-in">
+      <h3 style="color:var(--red); margin-bottom:8px;" id="fp-title"></h3>
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;" id="fp-desc"></p>
+      <form onsubmit="submitForcedPassword(event)">
+        <div style="margin-bottom:12px;">
+          <label id="fp-lbl-new"></label>
+          <input type="password" id="fp-new-pass" required minlength="6" />
+        </div>
+        <div style="margin-bottom:14px;">
+          <label id="fp-lbl-confirm"></label>
+          <input type="password" id="fp-confirm-pass" required minlength="6" />
+        </div>
+        <button class="btn btn-primary" style="width:100%;" type="submit" id="fp-btn"></button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- FIXED FOOTER -->
+  <footer class="fixed-footer">© 2026 MCCOHASSO Student Government Portal —created by rk +255-621-307-828</footer>
+
+  <script>
+    const STORAGE_KEY = "MCCOHASSO_PORTAL_V4";
+    const REG_REGEX = /^NS\s*\d{4}\/\d{4}\/\d{4}$/i;
+
+    const DEFAULT_MINISTRIES = [
+      { code: "president", name_sw: "Rais", name_en: "President", officer: "Rais wa MCCOHASSO", username: "president", pass: "MCCOHASSO-INIT-01", oneTimePass: true, mustChangePass: true, phone: "+255700000001", reg: "NS4766/0001/2018", dp: "", sig: "" },
+      { code: "vp", name_sw: "Makamu wa Rais", name_en: "Vice President", officer: "Makamu wa Rais", username: "vp", pass: "MCCOHASSO-INIT-02", oneTimePass: true, mustChangePass: true, phone: "+255700000002", reg: "NS4766/0002/2018", dp: "", sig: "" },
+      { code: "pm", name_sw: "Waziri Mkuu", name_en: "Prime Minister", officer: "Waziri Mkuu", username: "pm", pass: "MCCOHASSO-INIT-03", oneTimePass: true, mustChangePass: true, phone: "+255700000003", reg: "NS4766/0003/2018", dp: "", sig: "" },
+      { code: "sg", name_sw: "Katibu Mkuu", name_en: "Secretary General", officer: "Katibu Mkuu", username: "sg", pass: "MCCOHASSO-INIT-04", oneTimePass: true, mustChangePass: true, phone: "+255700000004", reg: "NS4766/0004/2018", dp: "", sig: "" },
+      { code: "finance", name_sw: "Wizara ya Fedha na Mipango", name_en: "Ministry of Finance and Planning", officer: "Waziri wa Fedha", username: "finance", pass: "MCCOHASSO-INIT-05", oneTimePass: true, mustChangePass: true, phone: "+255700000005", reg: "NS4766/0005/2018", dp: "", sig: "" },
+      { code: "education", name_sw: "Wizara ya Elimu na Masuala ya Kitaaluma", name_en: "Ministry of Education and Academic Affairs", officer: "Waziri wa Elimu", username: "education", pass: "MCCOHASSO-INIT-06", oneTimePass: true, mustChangePass: true, phone: "+255700000006", reg: "NS4766/0006/2018", dp: "", sig: "" },
+      { code: "health", name_sw: "Wizara ya Afya", name_en: "Ministry of Health", officer: "Waziri wa Afya", username: "health", pass: "MCCOHASSO-INIT-07", oneTimePass: true, mustChangePass: true, phone: "+255700000007", reg: "NS4766/0007/2018", dp: "", sig: "" },
+      { code: "sports", name_sw: "Wizara ya Michezo na Burudani", name_en: "Ministry of Sports and Entertainment", officer: "Waziri wa Michezo", username: "sports", pass: "MCCOHASSO-INIT-08", oneTimePass: true, mustChangePass: true, phone: "+255700000008", reg: "NS4766/0008/2018", dp: "", sig: "" },
+      { code: "info", name_sw: "Wizara ya Habari na Mawasiliano", name_en: "Ministry of Information and Communication", officer: "Waziri wa Habari", username: "info", pass: "MCCOHASSO-INIT-09", oneTimePass: true, mustChangePass: true, phone: "+255700000009", reg: "NS4766/0009/2018", dp: "", sig: "" },
+      { code: "defense", name_sw: "Wizara ya Ulinzi", name_en: "Ministry of Defense", officer: "Waziri wa Ulinzi", username: "defense", pass: "MCCOHASSO-INIT-10", oneTimePass: true, mustChangePass: true, phone: "+255700000010", reg: "NS4766/0010/2018", dp: "", sig: "" },
+      { code: "legal", name_sw: "Wizara ya Katiba na Sheria", name_en: "Ministry of Constitutional and Legal Affairs", officer: "Waziri wa Katiba", username: "legal", pass: "MCCOHASSO-INIT-11", oneTimePass: true, mustChangePass: true, phone: "+255700000011", reg: "NS4766/0011/2018", dp: "", sig: "" },
+      { code: "social", name_sw: "Wizara ya Masuala ya Jamii na Maafa", name_en: "Ministry of Social Affairs and Disaster Management", officer: "Waziri wa Jamii", username: "social", pass: "MCCOHASSO-INIT-12", oneTimePass: true, mustChangePass: true, phone: "+255700000012", reg: "NS4766/0012/2018", dp: "", sig: "" },
+      { code: "gender", name_sw: "Wizara ya Jinsia na Mahusiano", name_en: "Ministry of Gender and Relations", officer: "Waziri wa Jinsia", username: "gender", pass: "MCCOHASSO-INIT-13", oneTimePass: true, mustChangePass: true, phone: "+255700000013", reg: "NS4766/0013/2018", dp: "", sig: "" },
+      { code: "parliament", name_sw: "Bunge la Wanafunzi", name_en: "Student Parliament", officer: "Spika wa Bunge", username: "parliament", pass: "MCCOHASSO-INIT-14", oneTimePass: true, mustChangePass: true, phone: "+255700000014", reg: "NS4766/0014/2018", dp: "", sig: "" }
+    ];
+
+    const STR = {
+      sw: {
+        headerTitle: "MCCOHASSO — Lango la Kuingia",
+        headerSub: "Serikali ya Wanafunzi • City College Mwanza Campus",
+        marquee: "KARIBU MCCOHASSO • SERIKALI YA WANAFUNZI CITY COLLEGE MWANZA CAMPUS • KILA WIZARA INA KABATI LAKE HURU • NENOSIRI LA AWALI NI LA MARA MOJA TU • AUDIT LOG NI YA RAIS PEKEE",
+        lblMinistry: "Chagua Wizara au Kitengo",
+        lblUsername: "Jina la Mtumiaji",
+        lblPassword: "Nenosiri",
+        btnLogin: "Ingia",
+        btnLogout: "Toka Nje",
+        invalidLogin: "Taarifa za kuingia si sahihi au nenosiri la mara moja limeshatumika.",
+        regErr: "Muundo wa usajili si sahihi. Tumia NS4766/0045/2018 au NS 4766/0045/2018.",
+        fpTitle: "Lazima Kubadili Nenosiri",
+        fpDesc: "Unatumia nenosiri la awali/la muda la mara moja. Weka nenosiri jipya ili kuendelea.",
+        fpNew: "Nenosiri Jipya (angalau herufi 6)",
+        fpConfirm: "Thibitisha Nenosiri Jipya",
+        fpBtn: "Hifadhi Nenosiri Jipya",
+        tabs: {
+          desk: "Dawati la Wizara",
+          cabinet: "Kabati & Uhamisho",
+          form: "Fomu Rasmi & Muhuri",
+          students: "Usajili wa Wanafunzi",
+          admin: "Usimamizi (Rais/Habari)",
+          audit: "Audit Log (Rais)",
+          archive: "Kumbukumbu ya Awamu"
+        },
+        loginHint: "Nenosiri la kwanza la Rais: <strong>MCCOHASSO-INIT-01</strong> (la mara moja). Nenosiri la Habari: <strong>MCCOHASSO-INIT-09</strong> (la mara moja). Master Password ya dharura huwekwa na Rais.",
+        statCases: "Kesi / Fomu za Wizara",
+        statInbox: "Kazi / Nyaraka Ulizotumiwa",
+        statStudents: "Wanafunzi Waliosajiliwa",
+        statYear: "Mwaka wa Masomo",
+        profileTitle: "Wasifu wa Kiongozi (Unaonekana Ukituma Kazi/Nyaraka)",
+        officerName: "Jina Kamili la Kiongozi",
+        phone: "Namba ya Simu",
+        regNo: "Namba ya Usajili",
+        dpUpload: "Picha ya Wasifu (DP)",
+        sigUpload: "Saini ya Kiongozi",
+        saveProfile: "Hifadhi Wasifu Wangu",
+        openCase: "Fungua Kesi / Fomu ya Mwanafunzi",
+        studentReg: "Namba ya Usajili ya Mwanafunzi",
+        caseType: "Aina ya Tukio / Kesi",
+        caseDesc: "Maelezo ya Awali",
+        confLabel: "Siri / Confidential (Afya & Jinsia)",
+        createCaseBtn: "Hifadhi & Tengeneza Fomu",
+        casesTableTitle: "Orodha ya Kesi & Mrejesho wa Mwanafunzi",
+        dispatchTitle: "Tuma Kazi au Nyaraka Kwenda Wizara Nyingine",
+        dispatchTask: "Maelezo ya Kazi / Agizo",
+        dispatchDoc: "Chagua Nyaraka (Si lazima)",
+        dispatchTo: "Wizara Pokezi",
+        dispatchBtn: "Tuma Kazi / Nyaraka",
+        inboxTitle: "Kazi & Nyaraka Ulizopokea (Pamoja na Wasifu wa Mtumaji)",
+        myCabinet: "Kabati Langu la Nyaraka",
+        uploadDoc: "Hifadhi Nyaraka",
+        download: "Pakua",
+        masterPassTitle: "Master Password ya Dharura (Rais Pekee)",
+        issueMasterBtn: "Toa Master Password ya Mara Moja"
+      },
+      en: {
+        headerTitle: "MCCOHASSO — Login Gate",
+        headerSub: "Student Government • City College Mwanza Campus",
+        marquee: "WELCOME TO MCCOHASSO • CITY COLLEGE MWANZA CAMPUS STUDENT GOVERNMENT • STRICT MINISTRY ISOLATION • ONE-TIME INITIAL PASSWORDS • PRESIDENT-ONLY AUDIT LOG",
+        lblMinistry: "Select Ministry or Unit",
+        lblUsername: "Username",
+        lblPassword: "Password",
+        btnLogin: "Sign In",
+        btnLogout: "Logout",
+        invalidLogin: "Invalid credentials or one-time password already used.",
+        regErr: "Invalid registration format. Use NS4766/0045/2018 or NS 4766/0045/2018.",
+        fpTitle: "Password Change Required",
+        fpDesc: "You are using a one-time initial or recovery password. Set a new password to continue.",
+        fpNew: "New Password (min 6 chars)",
+        fpConfirm: "Confirm New Password",
+        fpBtn: "Save New Password",
+        tabs: {
+          desk: "Ministry Desk",
+          cabinet: "Cabinet & Transfer",
+          form: "Official Form & Seal",
+          students: "Student Registry",
+          admin: "Governance (Pres/Info)",
+          audit: "Audit Log (President)",
+          archive: "Term Archive"
+        },
+        loginHint: "President initial password: <strong>MCCOHASSO-INIT-01</strong> (one-time). Info initial: <strong>MCCOHASSO-INIT-09</strong> (one-time). Emergency master password is issued by the President.",
+        statCases: "Ministry Cases / Forms",
+        statInbox: "Dispatched Tasks / Docs",
+        statStudents: "Registered Students",
+        statYear: "Academic Year",
+        profileTitle: "Officer Profile (Shown When Sending Tasks/Docs)",
+        officerName: "Officer Full Name",
+        phone: "Phone Number",
+        regNo: "Registration Number",
+        dpUpload: "Profile Photo (DP)",
+        sigUpload: "Officer Signature",
+        saveProfile: "Save My Profile",
+        openCase: "Open Student Case / Form",
+        studentReg: "Student Registration Number",
+        caseType: "Incident / Case Type",
+        caseDesc: "Initial Notes",
+        confLabel: "Confidential (Health & Gender)",
+        createCaseBtn: "Save & Generate Form",
+        casesTableTitle: "Cases & Student Responses",
+        dispatchTitle: "Send Task or Document to Another Ministry",
+        dispatchTask: "Task / Directive Details",
+        dispatchDoc: "Select Document (Optional)",
+        dispatchTo: "Target Ministry",
+        dispatchBtn: "Send Task / Document",
+        inboxTitle: "Received Tasks & Documents (With Sender Profile)",
+        myCabinet: "My Document Cabinet",
+        uploadDoc: "Store Document",
+        download: "Download",
+        masterPassTitle: "Emergency Master Password (President Only)",
+        issueMasterBtn: "Issue One-Time Master Password"
+      }
+    };
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try { return JSON.parse(raw); } catch (e) {}
+      }
+      return {
+        lang: "sw",
+        academicYear: "2026/2027",
+        autoLogoutEnabled: true,
+        masterPass: { code: "MCCOHASSO-MASTER-2026", used: false },
+        branding: {
+          banner: "MCCOHASSO BUNNER.png",
+          logo: "LOGO.png",
+          stamp: "",
+          watermarkPhoto: "",
+          watermarkText: "MCCOHASSO • OFFICIAL"
+        },
+        ministries: DEFAULT_MINISTRIES,
+        students: [
+          { serial: 1, name: "Amina Hassan Juma", reg: "NS4766/0045/2018", year: "Third Year" },
+          { serial: 2, name: "Baraka Joseph Mwita", reg: "NS4766/0046/2018", year: "Second Year" }
+        ],
+        cases: [],
+        docs: [],
+        transfers: [],
+        archives: [],
+        auditLogs: []
+      };
+    }
+
+    let state = loadState();
+    let sessionMinistry = null;
+    let pendingForceUser = null;
+    let activeTab = "desk";
+    let idleSeconds = 60;
+    let idleInterval = null;
+    let pendingDocData = "";
+    let pendingDocName = "";
+
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function normalizeReg(raw) { return (raw || "").trim().toUpperCase().replace(/\s+/g, ""); }
+    function getMinistry(code) { return state.ministries.find(m => m.code === code); }
+    function canManageGovernance() { return sessionMinistry === "president" || sessionMinistry === "info"; }
+    function canManageBranding() { return sessionMinistry === "president" || sessionMinistry === "info"; }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3500);
+    }
+
+    function addAudit(actorCode, action, ref) {
+      state.auditLogs.unshift({
+        id: "AUD-" + Date.now().toString(36).toUpperCase(),
+        actor: actorCode,
+        action,
+        ref,
+        time: new Date().toLocaleString()
+      });
+      saveState();
+    }
+
+    function setLang(lang) {
+      state.lang = lang;
+      saveState();
+  
+    // Real Supabase Online Sync Helper (graceful fallback to localStorage if keys not set)
+    let sbClient = null;
+    let isOnlineMode = false;
+
+    function initSupabaseIfConfigured() {
+      const cfg = window.MCCOHASSO_SUPABASE || {};
+      const uEl = document.getElementById("sb-url");
+      const kEl = document.getElementById("sb-key");
+      if (uEl && cfg.url) uEl.value = cfg.url;
+      if (kEl && cfg.anonKey) kEl.value = cfg.anonKey;
+
+      if (window.supabase && cfg.url && cfg.anonKey && cfg.url.startsWith("https://")) {
+        try {
+          sbClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+          isOnlineMode = true;
+          console.log("MCCOHASSO: Supabase online client initialized.");
+        } catch (err) {
+          console.warn("Supabase init failed, using localStorage fallback:", err);
+          isOnlineMode = false;
+        }
+      }
+    }
+
+    async function syncFromSupabase() {
+      if (!isOnlineMode || !sbClient) return;
+      try {
+        const { data: bRows } = await sbClient.from("branding").select("*").eq("id", 1).maybeSingle();
+        if (bRows) {
+          state.branding.banner = bRows.banner_url || state.branding.banner;
+          state.branding.logo = bRows.logo_url || state.branding.logo;
+          state.branding.stamp = bRows.stamp_url || state.branding.stamp;
+          state.branding.watermarkPhoto = bRows.watermark_photo_url || state.branding.watermarkPhoto;
+          state.branding.watermarkText = bRows.watermark_text || state.branding.watermarkText;
+          state.academicYear = bRows.academic_year || state.academicYear;
+          state.autoLogoutEnabled = bRows.auto_logout_enabled ?? state.autoLogoutEnabled;
+        }
+        const { data: mRows } = await sbClient.from("ministries").select("*");
+        if (mRows && mRows.length) {
+          state.ministries = state.ministries.map(dm => {
+            const remote = mRows.find(r => r.code === dm.code);
+            if (!remote) return dm;
+            return {
+              ...dm,
+              officer: remote.officer || dm.officer,
+              phone: remote.phone || dm.phone,
+              reg: remote.reg || dm.reg,
+              dp: remote.dp_url || dm.dp,
+              sig: remote.sig_url || dm.sig,
+              mustChangePass: remote.must_change_pass ?? dm.mustChangePass,
+              oneTimePass: remote.one_time_pass ?? dm.oneTimePass
+            };
+          });
+        }
+        saveState();
+        syncChrome();
+        if (sessionMinistry) renderPortal();
+      } catch (e) {
+        console.warn("Supabase sync skipped:", e);
+      }
+    }
+
+    async function pushBrandingToSupabase() {
+      if (!isOnlineMode || !sbClient || !canManageBranding()) return;
+      const b = state.branding;
+      await sbClient.from("branding").upsert({
+        id: 1,
+        banner_url: b.banner,
+        logo_url: b.logo,
+        stamp_url: b.stamp,
+        watermark_photo_url: b.watermarkPhoto,
+        watermark_text: b.watermarkText,
+        academic_year: state.academicYear,
+        auto_logout_enabled: state.autoLogoutEnabled,
+        updated_by: sessionMinistry,
+        updated_at: new Date().toISOString()
+      });
+    }
+
+    initSupabaseIfConfigured();
+    syncChrome();
+    syncFromSupabase();
+      if (sessionMinistry) renderPortal();
+    }
+
+    function applyBranding() {
+      const b = state.branding;
+      const gb = document.getElementById("gate-banner");
+      if (gb && b.banner) { gb.src = b.banner; gb.style.display = "block"; }
+      ["gate-logo", "top-logo"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && b.logo) { el.src = b.logo; el.style.display = "block"; }
+      });
+    }
+
+    function syncChrome() {
+      const s = STR[state.lang];
+      document.documentElement.lang = state.lang;
+      document.getElementById("marquee-track").innerHTML = `<span>${s.marquee}</span><span>${s.marquee}</span>`;
+      document.getElementById("lbl-ministry").textContent = s.lblMinistry;
+      document.getElementById("lbl-username").textContent = s.lblUsername;
+      document.getElementById("lbl-password").textContent = s.lblPassword;
+      document.getElementById("btn-login").textContent = s.btnLogin;
+      document.getElementById("btn-logout").textContent = s.btnLogout;
+      document.getElementById("login-hint").innerHTML = s.loginHint;
+
+      const sel = document.getElementById("login-ministry");
+      const prev = sel.value;
+      sel.innerHTML = state.ministries.map(m =>
+        `<option value="${m.code}">${state.lang === "sw" ? m.name_sw : m.name_en}</option>`
+      ).join("");
+      if (prev && state.ministries.some(m => m.code === prev)) sel.value = prev;
+
+      if (sessionMinistry) {
+        const m = getMinistry(sessionMinistry);
+        document.getElementById("header-title").textContent = state.lang === "sw" ? m.name_sw : m.name_en;
+        document.getElementById("header-sub").textContent = `${m.officer} • ${m.reg} • ${m.phone} • ${state.academicYear}`;
+        document.getElementById("btn-logout").style.display = "inline-flex";
+        document.getElementById("auto-logout-timer").style.display = "inline-block";
+      } else {
+        document.getElementById("header-title").textContent = s.headerTitle;
+        document.getElementById("header-sub").textContent = s.headerSub;
+        document.getElementById("btn-logout").style.display = "none";
+        document.getElementById("auto-logout-timer").style.display = "none";
+      }
+      applyBranding();
+      const om = document.getElementById("online-mode-badge");
+      if (om) {
+        om.textContent = isOnlineMode ? "ONLINE (SB)" : "LOCAL";
+        om.className = isOnlineMode ? "badge" : "badge gold";
+      }
+    }
+
+    function togglePass(id) {
+      const inp = document.getElementById(id);
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const s = STR[state.lang];
+      const code = document.getElementById("login-ministry").value;
+      const user = document.getElementById("login-username").value.trim().toLowerCase();
+      const pass = document.getElementById("login-password").value;
+      const m = state.ministries.find(x => x.code === code && x.username.toLowerCase() === user);
+      if (!m) return toast(s.invalidLogin);
+
+      const usedMaster = !state.masterPass.used && pass === state.masterPass.code;
+      if (pass !== m.pass && !usedMaster) return toast(s.invalidLogin);
+
+      if (usedMaster) {
+        state.masterPass.used = true;
+        m.mustChangePass = true;
+        saveState();
+        addAudit(m.code, "MASTER_PASS_USED_ONCE", m.username);
+      }
+
+      if (m.mustChangePass || m.oneTimePass) {
+        pendingForceUser = m.code;
+        openForcedPasswordModal();
+        return;
+      }
+
+      enterPortal(m.code);
+    }
+
+    function openForcedPasswordModal() {
+      const s = STR[state.lang];
+      document.getElementById("fp-title").textContent = s.fpTitle;
+      document.getElementById("fp-desc").textContent = s.fpDesc;
+      document.getElementById("fp-lbl-new").textContent = s.fpNew;
+      document.getElementById("fp-lbl-confirm").textContent = s.fpConfirm;
+      document.getElementById("fp-btn").textContent = s.fpBtn;
+      document.getElementById("fp-new-pass").value = "";
+      document.getElementById("fp-confirm-pass").value = "";
+      document.getElementById("force-pass-modal").style.display = "flex";
+    }
+
+    function submitForcedPassword(e) {
+      e.preventDefault();
+      const p1 = document.getElementById("fp-new-pass").value;
+      const p2 = document.getElementById("fp-confirm-pass").value;
+      if (p1 !== p2) return toast(state.lang === "sw" ? "Nenosiri hayafanani." : "Passwords do not match.");
+      const m = getMinistry(pendingForceUser);
+      m.pass = p1;
+      m.oneTimePass = false;
+      m.mustChangePass = false;
+      saveState();
+      addAudit(m.code, "FORCED_PASSWORD_CHANGED", m.username);
+      document.getElementById("force-pass-modal").style.display = "none";
+      const target = pendingForceUser;
+      pendingForceUser = null;
+      enterPortal(target);
+      toast(state.lang === "sw" ? "Nenosiri jipya limehifadhiwa." : "New password saved.");
+    }
+
+    function enterPortal(code) {
+      sessionMinistry = code;
+      activeTab = "desk";
+      addAudit(code, "LOGIN", code);
+      document.getElementById("login-gate").style.display = "none";
+      document.getElementById("portal-app").style.display = "block";
+      startIdleTimer();
+      syncChrome();
+      renderPortal();
+    }
+
+    function logout(reason) {
+      if (sessionMinistry) addAudit(sessionMinistry, "LOGOUT_" + reason.toUpperCase(), sessionMinistry);
+      clearInterval(idleInterval);
+      sessionMinistry = null;
+      document.getElementById("portal-app").style.display = "none";
+      document.getElementById("login-gate").style.display = "flex";
+      document.getElementById("login-password").value = "";
+      syncChrome();
+      if (reason === "idle") toast(state.lang === "sw" ? "Umetolewa nje baada ya sekunde 60." : "Auto-logged out after 60s.");
+    }
+
+    function startIdleTimer() {
+      clearInterval(idleInterval);
+      idleSeconds = 60;
+      const reset = () => { idleSeconds = 60; };
+      ["click", "keydown", "mousemove", "touchstart"].forEach(ev => window.addEventListener(ev, reset, { passive: true }));
+      idleInterval = setInterval(() => {
+        const el = document.getElementById("auto-logout-timer");
+        if (!state.autoLogoutEnabled) { el.textContent = "Auto-Logout: OFF"; return; }
+        idleSeconds--;
+        el.textContent = `Auto-Logout: ${idleSeconds}s`;
+        if (idleSeconds <= 0) logout("idle");
+      }, 1000);
+    }
+
+    function renderPortal() {
+      const m = getMinistry(sessionMinistry);
+      const s = STR[state.lang];
+      const tabs = [
+        ["desk", s.tabs.desk],
+        ["cabinet", s.tabs.cabinet],
+        ["form", s.tabs.form],
+        ["students", s.tabs.students]
+      ];
+      if (canManageGovernance()) tabs.push(["admin", s.tabs.admin]);
+      if (sessionMinistry === "president") tabs.push(["audit", s.tabs.audit]);
+      tabs.push(["archive", s.tabs.archive]);
+
+      document.getElementById("nav-tabs").innerHTML = tabs.map(([key, label]) =>
+        `<button class="tab-btn ${activeTab === key ? "active" : ""}" onclick="activeTab='${key}';renderPortal();">${label}</button>`
+      ).join("");
+
+      const box = document.getElementById("tab-content");
+      if (activeTab === "desk") box.innerHTML = renderDesk(m);
+      else if (activeTab === "cabinet") box.innerHTML = renderCabinet(m);
+      else if (activeTab === "form") box.innerHTML = renderFormSheet(m);
+      else if (activeTab === "students") box.innerHTML = renderStudents();
+      else if (activeTab === "admin" && canManageGovernance()) box.innerHTML = renderAdmin();
+      else if (activeTab === "audit" && sessionMinistry === "president") box.innerHTML = renderAudit();
+      else box.innerHTML = renderArchive();
+    }
+
+    function renderDesk(m) {
+      const s = STR[state.lang];
+      const myCases = state.cases.filter(c => c.ministry === m.code);
+      const incoming = state.transfers.filter(tr => tr.to === m.code);
+      const isSw = state.lang === "sw";
+
+      return `
+        <div class="grid-4" style="margin-bottom:16px;">
+          <div class="stat-box"><div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${s.statCases}</div><div class="stat-num">${myCases.length}</div></div>
+          <div class="stat-box red"><div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${s.statInbox}</div><div class="stat-num">${incoming.length}</div></div>
+          <div class="stat-box"><div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${s.statStudents}</div><div class="stat-num">${state.students.length}</div></div>
+          <div class="stat-box"><div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${s.statYear}</div><div class="stat-num" style="font-size:1.25rem;">${state.academicYear}</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="glass card hover-lift">
+            <h3 style="color:var(--green-dark);margin-bottom:10px;">${s.profileTitle}</h3>
+            <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;">
+              <div style="width:66px;height:66px;border-radius:14px;overflow:hidden;border:2px solid var(--green);background:#eef6f0;display:flex;align-items:center;justify-content:center;font-weight:900;">
+                ${m.dp ? `<img src="${m.dp}" style="width:100%;height:100%;object-fit:cover;">` : m.code.toUpperCase()}
+              </div>
+              <div>
+                <div style="font-weight:900;">${m.officer}</div>
+                <div style="font-size:0.82rem;color:var(--muted);">${m.reg} • ${m.phone}</div>
+              </div>
+            </div>
+            <form onsubmit="saveProfile(event)">
+              <div style="margin-bottom:8px;"><label>${s.officerName}</label><input id="prof-officer" value="${m.officer}" required /></div>
+              <div class="grid-2" style="gap:8px;margin-bottom:8px;">
+                <div><label>${s.phone}</label><input id="prof-phone" value="${m.phone}" required /></div>
+                <div><label>${s.regNo}</label><input id="prof-reg" value="${m.reg}" required /></div>
+              </div>
+              <div class="grid-2" style="gap:8px;margin-bottom:10px;">
+                <div><label>${s.dpUpload}</label><input type="file" accept="image/*" onchange="uploadProfileImage(event,'dp')" /></div>
+                <div><label>${s.sigUpload}</label><input type="file" accept="image/*" onchange="uploadProfileImage(event,'sig')" /></div>
+              </div>
+              <button class="btn btn-primary" type="submit">${s.saveProfile}</button>
+            </form>
+          </div>
+
+          <div class="glass card hover-lift">
+            <h3 style="color:var(--green-dark);margin-bottom:10px;">${s.openCase}</h3>
+            <form onsubmit="createCase(event)">
+              <div style="margin-bottom:8px;"><label>${s.studentReg}</label><input id="case-reg" required placeholder="NS4766/0045/2018" /></div>
+              <div style="margin-bottom:8px;"><label>${s.caseType}</label><input id="case-title" required /></div>
+              <div style="margin-bottom:8px;"><label>${s.caseDesc}</label><textarea id="case-desc" rows="2" required></textarea></div>
+              <label style="margin-bottom:10px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="case-conf" style="width:auto;" /> ${s.confLabel}
+              </label>
+              <button class="btn btn-primary" type="submit">${s.createCaseBtn}</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="glass card">
+          <h3 style="color:var(--green-dark);margin-bottom:10px;">${s.casesTableTitle}</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Ref</th><th>Reg</th><th>${isSw ? "Tukio" : "Case"}</th><th>${isSw ? "Mrejesho" : "Response"}</th><th>${isSw ? "Hali" : "Status"}</th><th></th></tr></thead>
+              <tbody>
+                ${myCases.map(c => `
+                  <tr>
+                    <td><strong>${c.id}</strong></td>
+                    <td>${c.reg}</td>
+                    <td>${c.title} ${c.conf ? '<span class="badge red">CONF</span>' : ''}</td>
+                    <td>${c.studentResponse || '<span class="badge gold">PENDING</span>'}</td>
+                    <td><span class="badge">${c.status}</span></td>
+                    <td>
+                      <button class="btn btn-sm btn-outline" onclick="fillStudentResponse('${c.id}')">${isSw ? "Mrejesho" : "Respond"}</button>
+                      <button class="btn btn-sm btn-outline" onclick="printCaseSlip('${c.id}')">${isSw ? "Risiti" : "Slip"}</button>
+                      <button class="btn btn-sm btn-primary" onclick="closeCase('${c.id}')">${isSw ? "Funga" : "Close"}</button>
+                    </td>
+                  </tr>
+                `).join("") || `<tr><td colspan="6">${isSw ? "Hakuna kesi." : "No cases yet."}</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveProfile(e) {
+      e.preventDefault();
+      const reg = normalizeReg(document.getElementById("prof-reg").value);
+      if (!REG_REGEX.test(reg)) return toast(STR[state.lang].regErr);
+      const m = getMinistry(sessionMinistry);
+      m.officer = document.getElementById("prof-officer").value.trim();
+      m.phone = document.getElementById("prof-phone").value.trim();
+      m.reg = reg;
+      saveState();
+      addAudit(sessionMinistry, "UPDATE_PROFILE", reg);
+      syncChrome();
+      renderPortal();
+      toast(state.lang === "sw" ? "Wasifu umehifadhiwa." : "Profile saved.");
+    }
+
+    function uploadProfileImage(e, field) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        getMinistry(sessionMinistry)[field] = r.result;
+        saveState();
+        addAudit(sessionMinistry, "UPLOAD_" + field.toUpperCase(), sessionMinistry);
+        renderPortal();
+      };
+      r.readAsDataURL(file);
+    }
+
+    function createCase(e) {
+      e.preventDefault();
+      const reg = normalizeReg(document.getElementById("case-reg").value);
+      if (!REG_REGEX.test(reg)) return toast(STR[state.lang].regErr);
+      const student = state.students.find(s => normalizeReg(s.reg) === reg);
+      const id = sessionMinistry.toUpperCase().slice(0,3) + "-" + new Date().getFullYear() + "-" + Math.floor(1000 + Math.random()*9000);
+      state.cases.unshift({
+        id,
+        ministry: sessionMinistry,
+        reg,
+        studentName: student ? student.name : (state.lang === "sw" ? "Haijathibitishwa" : "Unverified"),
+        title: document.getElementById("case-title").value.trim(),
+        desc: document.getElementById("case-desc").value.trim(),
+        conf: document.getElementById("case-conf").checked,
+        studentResponse: "",
+        status: state.lang === "sw" ? "Wazi" : "Open",
+        createdAt: new Date().toLocaleString()
+      });
+      saveState();
+      addAudit(sessionMinistry, "CREATE_CASE", id);
+      renderPortal();
+    }
+
+    function fillStudentResponse(id) {
+      const resp = prompt(state.lang === "sw" ? "Weka mrejesho wa mwanafunzi:" : "Enter student response:");
+      if (!resp) return;
+      const c = state.cases.find(x => x.id === id);
+      c.studentResponse = resp.trim();
+      c.status = state.lang === "sw" ? "Imerejewa" : "Responded";
+      saveState();
+      addAudit(sessionMinistry, "STUDENT_RESPONSE", id);
+      renderPortal();
+    }
+
+
+    function printCaseSlip(id) {
+      const c = state.cases.find(x => x.id === id);
+      const m = getMinistry(sessionMinistry);
+      if (!c) return;
+      const w = window.open("", "_blank", "width=700,height=600");
+      w.document.write(`
+        <html><head><title>${c.id}</title><style>
+          body{font-family:Arial,sans-serif;padding:24px;color:#111;}
+          .box{border:2px solid #0B4F1A;padding:20px;border-radius:12px;}
+          .badge{display:inline-block;padding:3px 8px;border:1px solid #0B4F1A;border-radius:6px;font-weight:bold;}
+        </style></head><body>
+          <div class="box">
+            <h2>MCCOHASSO — ${state.lang === "sw" ? "Risiti ya Uthibitisho wa Kesi" : "Case Confirmation Slip"}</h2>
+            <p><strong>Ref:</strong> <span class="badge">${c.id}</span></p>
+            <p><strong>${state.lang === "sw" ? "Wizara" : "Ministry"}:</strong> ${state.lang === "sw" ? m.name_sw : m.name_en}</p>
+            <p><strong>${state.lang === "sw" ? "Mwanafunzi" : "Student"}:</strong> ${c.studentName} (${c.reg})</p>
+            <p><strong>${state.lang === "sw" ? "Tukio" : "Case"}:</strong> ${c.title}</p>
+            <p><strong>${state.lang === "sw" ? "Mrejesho" : "Response"}:</strong> ${c.studentResponse || "-"}</p>
+            <p><strong>${state.lang === "sw" ? "Hali" : "Status"}:</strong> ${c.status}</p>
+            <p><strong>${state.lang === "sw" ? "Muda" : "Time"}:</strong> ${c.createdAt}</p>
+          </div>
+          <script>window.print();<\/script>
+        
+  <!-- SUPABASE ONLINE CONFIG -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    window.MCCOHASSO_SUPABASE = {
+      url: localStorage.getItem("MCCOHASSO_SB_URL") || "",
+      anonKey: localStorage.getItem("MCCOHASSO_SB_KEY") || ""
+    };
+    function saveSupabaseConfig() {
+      const u = (document.getElementById("sb-url")?.value || "").trim();
+      const k = (document.getElementById("sb-key")?.value || "").trim();
+      localStorage.setItem("MCCOHASSO_SB_URL", u);
+      localStorage.setItem("MCCOHASSO_SB_KEY", k);
+      window.MCCOHASSO_SUPABASE = { url: u, anonKey: k };
+      alert("Supabase config saved. Reloading...");
+      location.reload();
+    }
+  </script>
+
+</body></html>
+      `);
+      w.document.close();
+    }
+
+    function closeCase(id) {
+      const c = state.cases.find(x => x.id === id);
+      c.status = state.lang === "sw" ? "Imefungwa" : "Closed";
+      saveState();
+      addAudit(sessionMinistry, "CLOSE_CASE", id);
+      renderPortal();
+    }
+
+    function renderCabinet(m) {
+      const s = STR[state.lang];
+      const isSw = state.lang === "sw";
+      const myDocs = state.docs.filter(d => d.owner === m.code);
+      const inbox = state.transfers.filter(tr => tr.to === m.code);
+      return `
+        <div class="grid-2">
+          <div class="glass card">
+            <h3 style="color:var(--green-dark);margin-bottom:10px;">${s.myCabinet}</h3>
+            <form onsubmit="addDoc(event)">
+              <div style="margin-bottom:8px;"><label>${isSw ? "Jina la Nyaraka" : "Document Title"}</label><input id="doc-title" required /></div>
+              <div style="margin-bottom:8px;"><label>${isSw ? "Faili" : "File"}</label><input type="file" onchange="handleDocFile(event)" /></div>
+              <button class="btn btn-primary" type="submit">${s.uploadDoc}</button>
+            </form>
+            <table style="margin-top:12px;">
+              <thead><tr><th>Ref</th><th>${isSw ? "Jina" : "Title"}</th><th></th></tr></thead>
+              <tbody>
+                ${myDocs.map(d => `
+                  <tr><td>${d.ref}</td><td>${d.title}</td><td><button class="btn btn-sm btn-outline" onclick="downloadDoc('${d.ref}')">${s.download}</button></td></tr>
+                `).join("") || `<tr><td colspan="3">-</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="glass card">
+            <h3 style="color:var(--green-dark);margin-bottom:10px;">${s.dispatchTitle}</h3>
+            <form onsubmit="dispatchTaskOrDoc(event)">
+              <div style="margin-bottom:8px;">
+                <label>${s.dispatchTo}</label>
+                <select id="tr-to" required>
+                  ${state.ministries.filter(x => x.code !== m.code).map(x => `<option value="${x.code}">${isSw ? x.name_sw : x.name_en}</option>`).join("")}
+                </select>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label>${s.dispatchDoc}</label>
+                <select id="tr-doc">
+                  <option value="">-- ${isSw ? "Kazi tu (Bila faili)" : "Task only (No file)"} --</option>
+                  ${myDocs.map(d => `<option value="${d.ref}">${d.ref} — ${d.title}</option>`).join("")}
+                </select>
+              </div>
+              <div style="margin-bottom:8px;"><label>${isSw ? "Tarehe ya Mwisho (Deadline)" : "Deadline"}</label><input type="date" id="tr-due" /></div>
+              <div style="margin-bottom:8px;"><label>${s.dispatchTask}</label><textarea id="tr-note" rows="2" required></textarea></div>
+              <button class="btn btn-primary" type="submit">${s.dispatchBtn}</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="glass card">
+          <h3 style="color:var(--green-dark);margin-bottom:10px;">${s.inboxTitle}</h3>
+          ${inbox.map(tr => {
+            const sender = getMinistry(tr.from) || { officer: tr.from, phone: "-", reg: "-", dp: "", name_sw: tr.from, name_en: tr.from };
+            return `
+              <div style="display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid rgba(11,79,26,0.16);border-radius:14px;background:#fff;margin-bottom:10px;">
+                <div style="width:52px;height:52px;border-radius:12px;overflow:hidden;border:1.5px solid var(--green);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:900;background:#eef6f0;">
+                  ${sender.dp ? `<img src="${sender.dp}" style="width:100%;height:100%;object-fit:cover;">` : tr.from.toUpperCase()}
+                </div>
+                <div style="flex:1;">
+                  <div style="font-weight:900;color:var(--green-dark);">${isSw ? sender.name_sw : sender.name_en} — ${sender.officer}</div>
+                  <div style="font-size:0.78rem;color:var(--muted);">${sender.reg} • ${sender.phone} • ${tr.time}</div>
+                  <div style="margin-top:6px;">${tr.note}</div>
+                  <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                    ${tr.ref ? `<span class="badge">${tr.ref}</span>` : ""}
+                    ${tr.due ? `<span class="badge ${new Date(tr.due) < new Date() && !tr.ackAt ? 'red' : 'gold'}">${isSw ? "Mwisho" : "Due"}: ${tr.due}</span>` : ""}
+                    ${tr.ackAt ? `<span class="badge">${isSw ? "Imepokelewa" : "Ack"}: ${tr.ackAt}</span>` : `<button class="btn btn-sm btn-primary" onclick="ackTransfer('${tr.id}')">${isSw ? "Thibitisha Kupokea" : "Acknowledge"}</button>`}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("") || `<p style="color:var(--muted);">${isSw ? "Hakuna ujumbe." : "No dispatches yet."}</p>`}
+        </div>
+      `;
+    }
+
+    function handleDocFile(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      pendingDocName = f.name;
+      const r = new FileReader();
+      r.onload = () => { pendingDocData = r.result; };
+      r.readAsDataURL(f);
+    }
+
+    function addDoc(e) {
+      e.preventDefault();
+      const ref = "DOC-" + Date.now().toString(36).toUpperCase();
+      state.docs.unshift({
+        ref, owner: sessionMinistry,
+        title: document.getElementById("doc-title").value.trim(),
+        fileName: pendingDocName || (ref + ".txt"),
+        dataUrl: pendingDocData || ("data:text/plain;charset=utf-8," + encodeURIComponent("MCCOHASSO " + ref)),
+        createdAt: new Date().toLocaleString()
+      });
+      pendingDocData = ""; pendingDocName = "";
+      saveState();
+      addAudit(sessionMinistry, "UPLOAD_DOC", ref);
+      renderPortal();
+    }
+
+    function downloadDoc(ref) {
+      const d = state.docs.find(x => x.ref === ref);
+      if (!d) return;
+      const a = document.createElement("a");
+      a.href = d.dataUrl;
+      a.download = d.fileName;
+      a.click();
+      addAudit(sessionMinistry, "DOWNLOAD_DOC", ref);
+    }
+
+
+    function ackTransfer(id) {
+      const tr = state.transfers.find(x => x.id === id);
+      if (!tr) return;
+      tr.ackAt = new Date().toLocaleString();
+      saveState();
+      addAudit(sessionMinistry, "ACK_DISPATCH", id);
+      renderPortal();
+      toast(state.lang === "sw" ? "Upokeaji umethibitishwa." : "Receipt acknowledged.");
+    }
+
+    function dispatchTaskOrDoc(e) {
+      e.preventDefault();
+      const to = document.getElementById("tr-to").value;
+      const ref = document.getElementById("tr-doc").value;
+      const note = document.getElementById("tr-note").value.trim();
+      const due = document.getElementById("tr-due").value || "";
+      state.transfers.unshift({ id: "TR-" + Date.now().toString(36).toUpperCase(), from: sessionMinistry, to, ref, note, due, ackAt: "", time: new Date().toLocaleString() });
+      saveState();
+      addAudit(sessionMinistry, "DISPATCH_" + to.toUpperCase(), ref || "TASK");
+      renderPortal();
+      toast(state.lang === "sw" ? "Imetumwa pamoja na wasifu wako." : "Sent with your officer profile.");
+    }
+
+    function renderFormSheet(m) {
+      const isSw = state.lang === "sw";
+      const c = state.cases.find(x => x.ministry === m.code) || {
+        id: "FORM-2026-0001", reg: "NS4766/0045/2018", studentName: "-", title: "-", desc: "-", studentResponse: "-"
+      };
+      const b = state.branding;
+      return `
+        <div class="glass card no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <h3 style="color:var(--green-dark);">${isSw ? "Fomu Rasmi Yenye Muhuri, Saini & Watermark" : "Official Form With Seal, Signature & Watermark"}</h3>
+          <button class="btn btn-primary" onclick="window.print()">${isSw ? "Chapisha / PDF" : "Print / PDF"}</button>
+        </div>
+        <div class="official-sheet">
+          <div class="watermark-layer">
+            ${b.watermarkPhoto ? `<img src="${b.watermarkPhoto}" alt="WM">` : (b.watermarkText || "MCCOHASSO")}
+          </div>
+          <div class="sheet-content">
+            <div style="text-align:center;border-bottom:2px solid var(--green);padding-bottom:10px;margin-bottom:14px;">
+              <img src="${b.banner || 'MCCOHASSO BUNNER.png'}" class="identity-banner" onerror="this.style.display='none'" />
+              <h2 style="color:var(--green-dark);margin-top:6px;">${isSw ? m.name_sw : m.name_en}</h2>
+              <div style="font-size:0.84rem;color:var(--muted);">Ref: <strong>${c.id}</strong> • ${new Date().toLocaleDateString()}</div>
+            </div>
+            <p><strong>${isSw ? "Mwanafunzi" : "Student"}:</strong> ${c.studentName} (${c.reg})</p>
+            <p style="margin-top:6px;"><strong>${isSw ? "Tukio" : "Case"}:</strong> ${c.title}</p>
+            <p style="margin-top:6px;"><strong>${isSw ? "Maelezo" : "Details"}:</strong> ${c.desc}</p>
+            <p style="margin-top:6px;"><strong>${isSw ? "Mrejesho" : "Response"}:</strong> ${c.studentResponse}</p>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:30px;flex-wrap:wrap;gap:20px;">
+              <div>
+                <div style="height:54px;display:flex;align-items:center;">
+                  ${m.sig ? `<img src="${m.sig}" style="max-height:52px;object-fit:contain;">` : `<span style="border-bottom:1px solid #333;padding:0 16px;">${m.officer}</span>`}
+                </div>
+                <div style="font-size:0.8rem;font-weight:700;">${m.officer} (${m.reg})</div>
+              </div>
+              <div class="stamp-box">${b.stamp ? `<img src="${b.stamp}" alt="Seal">` : "MCCOHASSO<br>SEAL"}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStudents() {
+      const isPres = sessionMinistry === "president";
+      const isSw = state.lang === "sw";
+      return `
+        <div class="glass card">
+          <h3 style="color:var(--green-dark);margin-bottom:8px;">Student Registry (${isPres ? (isSw ? "Rais Pekee" : "President Only") : (isSw ? "Kusoma Pekee" : "Read-Only")})</h3>
+          ${isPres ? `
+            <div class="grid-2" style="margin-bottom:14px;">
+              <form onsubmit="addStudentSingle(event)">
+                <input id="st-name" placeholder="${isSw ? "Jina Kamili" : "Full Name"}" required style="margin-bottom:6px;" />
+                <input id="st-reg" placeholder="NS4766/0045/2018" required style="margin-bottom:6px;" />
+                <select id="st-year" style="margin-bottom:6px;"><option>First Year</option><option>Second Year</option><option>Third Year</option></select>
+                <button class="btn btn-primary" type="submit">${isSw ? "Sajili" : "Register"}</button>
+              </form>
+              <div>
+                <textarea id="st-batch" rows="3" placeholder="Amina Juma, NS 4766/0050/2018, First Year" style="margin-bottom:6px;"></textarea>
+                <button class="btn btn-outline" onclick="addStudentBatch()">${isSw ? "Pakia Batch" : "Batch Import"}</button>
+              </div>
+            </div>
+          ` : ""}
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>S/N</th><th>Name</th><th>Reg No</th><th>Year</th></tr></thead>
+              <tbody>${state.students.map((s, i) => `<tr><td>${i+1}</td><td>${s.name}</td><td><strong>${s.reg}</strong></td><td>${s.year}</td></tr>`).join("")}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function addStudentSingle(e) {
+      e.preventDefault();
+      const reg = normalizeReg(document.getElementById("st-reg").value);
+      if (!REG_REGEX.test(reg)) return toast(STR[state.lang].regErr);
+      state.students.push({ serial: state.students.length+1, name: document.getElementById("st-name").value.trim(), reg, year: document.getElementById("st-year").value });
+      saveState(); addAudit("president", "REGISTER_STUDENT", reg); renderPortal();
+    }
+
+    function addStudentBatch() {
+      const lines = document.getElementById("st-batch").value.split("\n").map(l => l.trim()).filter(Boolean);
+      let added = 0;
+      for (const l of lines) {
+        const p = l.split(",").map(x => x.trim());
+        if (p.length < 2) continue;
+        const reg = normalizeReg(p[1]);
+        if (!REG_REGEX.test(reg)) continue;
+        state.students.push({ serial: state.students.length+1, name: p[0], reg, year: p[2] || "First Year" });
+        added++;
+      }
+      saveState(); addAudit("president", "BATCH_REGISTER", String(added)); renderPortal();
+    }
+
+    function renderAdmin() {
+      const isSw = state.lang === "sw";
+      const isPres = sessionMinistry === "president";
+      return `
+        <div class="grid-2">
+          <div class="glass card">
+            <h3 style="color:var(--green-dark);margin-bottom:10px;">${isSw ? "Picha, Muhuri & Watermark" : "Branding, Seal & Watermark"}</h3>
+            <label>Banner</label><input type="file" accept="image/*" onchange="uploadBrand(event,'banner')" style="margin-bottom:8px;" />
+            <label>Logo</label><input type="file" accept="image/*" onchange="uploadBrand(event,'logo')" style="margin-bottom:8px;" />
+            <label>${isSw ? "Muhuri" : "Seal"}</label><input type="file" accept="image/*" onchange="uploadBrand(event,'stamp')" style="margin-bottom:8px;" />
+            <label>Watermark Image</label><input type="file" accept="image/*" onchange="uploadBrand(event,'watermarkPhoto')" style="margin-bottom:8px;" />
+            <label>Watermark Text</label><input value="${state.branding.watermarkText}" onchange="state.branding.watermarkText=this.value;saveState();" />
+          </div>
+
+          <div class="glass card">
+            <h3 style="color:var(--green-dark);margin-bottom:10px;">${isSw ? "Ongeza Wizara" : "Add Ministry"}</h3>
+            <form onsubmit="addMinistry(event)">
+              <input id="nm-code" placeholder="code" required style="margin-bottom:6px;" />
+              <input id="nm-sw" placeholder="Jina (SW)" required style="margin-bottom:6px;" />
+              <input id="nm-en" placeholder="Name (EN)" required style="margin-bottom:6px;" />
+              <input id="nm-user" placeholder="username" required style="margin-bottom:6px;" />
+              <button class="btn btn-primary" type="submit">${isSw ? "Ongeza (Nenosiri la Mara Moja)" : "Add (One-Time Pass)"}</button>
+            </form>
+            ${isPres ? `
+              <hr style="margin:14px 0;">
+              <h4 style="color:var(--red);margin-bottom:6px;">${STR[state.lang].masterPassTitle}</h4>
+              <div style="font-size:0.84rem;margin-bottom:8px;">Code: <strong>${state.masterPass.code}</strong> • ${state.masterPass.used ? "USED" : "ACTIVE"}</div>
+              <button class="btn btn-danger btn-sm" onclick="issueMasterPass()">${STR[state.lang].issueMasterBtn}</button>
+            ` : ""}
+          </div>
+        </div>
+
+        <div class="glass card">
+          <h3 style="color:var(--green-dark);margin-bottom:10px;">${isSw ? "Wizara & Reset (Nenosiri la Mara Moja)" : "Ministries & One-Time Reset"}</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>${isSw ? "Wizara" : "Ministry"}</th><th>User</th><th>One-Time</th><th></th></tr></thead>
+              <tbody>
+                ${state.ministries.map(m => `
+                  <tr>
+                    <td>${isSw ? m.name_sw : m.name_en}</td>
+                    <td>${m.username}</td>
+                    <td>${m.oneTimePass ? '<span class="badge gold">1X</span>' : '<span class="badge">SET</span>'}</td>
+                    <td>
+                      <button class="btn btn-sm btn-outline" onclick="issueOneTimeReset('${m.code}')">1X Reset</button>
+                      ${m.code !== "president" ? `<button class="btn btn-sm btn-danger" onclick="deleteMinistry('${m.code}')">Del</button>` : ""}
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function uploadBrand(e, key) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { state.branding[key] = r.result; saveState(); applyBranding(); pushBrandingToSupabase(); addAudit(sessionMinistry, "BRAND_" + key.toUpperCase(), key); renderPortal(); };
+      r.readAsDataURL(f);
+    }
+
+    function addMinistry(e) {
+      e.preventDefault();
+      const code = document.getElementById("nm-code").value.trim().toLowerCase();
+      if (state.ministries.some(x => x.code === code)) return toast("Exists");
+      const tempPass = "MCC-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      state.ministries.push({
+        code, name_sw: document.getElementById("nm-sw").value.trim(), name_en: document.getElementById("nm-en").value.trim(),
+        officer: document.getElementById("nm-sw").value.trim(), username: document.getElementById("nm-user").value.trim(),
+        pass: tempPass, oneTimePass: true, mustChangePass: true, phone: "+255700000099", reg: "NS4766/0099/2018", dp: "", sig: ""
+      });
+      saveState(); addAudit(sessionMinistry, "ADD_MINISTRY", code); syncChrome(); renderPortal();
+      alert("One-Time Password: " + tempPass);
+    }
+
+    function issueOneTimeReset(code) {
+      const m = getMinistry(code);
+      const tempPass = "RST-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      m.pass = tempPass;
+      m.oneTimePass = true;
+      m.mustChangePass = true;
+      saveState();
+      addAudit(sessionMinistry, "ISSUE_1X_RESET", code);
+      renderPortal();
+      alert(`One-Time Reset Password (${code}): ${tempPass}`);
+    }
+
+    function issueMasterPass() {
+      const mp = "MST-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      state.masterPass = { code: mp, used: false };
+      saveState();
+      addAudit("president", "ISSUE_MASTER_PASS", "ROTATED");
+      renderPortal();
+      alert("New One-Time Master Password: " + mp);
+    }
+
+    function deleteMinistry(code) {
+      state.ministries = state.ministries.filter(x => x.code !== code);
+      saveState(); addAudit(sessionMinistry, "DELETE_MINISTRY", code); syncChrome(); renderPortal();
+    }
+
+    function renderAudit() {
+      return `
+        <div class="glass card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="color:var(--green-dark);">Audit Log (President Only)</h3>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <button class="btn btn-sm btn-outline" onclick="exportAuditCsv()">Export CSV</button>
+              <label style="margin:0;display:flex;align-items:center;gap:6px;"><input type="checkbox" ${state.autoLogoutEnabled ? "checked" : ""} onchange="state.autoLogoutEnabled=this.checked;saveState();" style="width:auto;" /> Auto-Logout (60s)</label>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Actor</th><th>Action</th><th>Ref</th><th>Time</th></tr></thead>
+              <tbody>${state.auditLogs.map(l => `<tr><td>${l.id}</td><td>${l.actor}</td><td>${l.action}</td><td>${l.ref}</td><td>${l.time}</td></tr>`).join("")}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+
+    function exportAuditCsv() {
+      const rows = [["ID","Actor","Action","Ref","Time"], ...state.auditLogs.map(l => [l.id, l.actor, l.action, l.ref, l.time])];
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+      a.download = "mccohasso-audit-log.csv";
+      a.click();
+    }
+
+    function renderArchive() {
+      const isPres = sessionMinistry === "president";
+      return `
+        <div class="glass card">
+          <h3 style="color:var(--green-dark);margin-bottom:10px;">${state.academicYear}</h3>
+          ${isPres ? `<button class="btn btn-primary" onclick="closeYear()" style="margin-bottom:12px;">Archive & Rotate Year</button>` : ""}
+          <table>
+            <thead><tr><th>Year</th><th>Cases</th><th>Students</th><th>Date</th></tr></thead>
+            <tbody>${state.archives.map(a => `<tr><td>${a.year}</td><td>${a.casesCount}</td><td>${a.studentsCount}</td><td>${a.closedAt}</td></tr>`).join("")}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function closeYear() {
+      const next = prompt("Next year:", "2027/2028");
+      if (!next) return;
+      state.archives.unshift({ year: state.academicYear, casesCount: state.cases.length, studentsCount: state.students.length, closedAt: new Date().toLocaleString() });
+      state.academicYear = next;
+      saveState(); addAudit("president", "ROTATE_YEAR", next); syncChrome(); renderPortal();
+    }
+
+    syncChrome();
+  </script>
+</body>
+</html>
