@@ -55,7 +55,7 @@
     }
     .marquee-track {
       display: inline-flex;
-      gap: 48px;
+      gap: 36px;
       white-space: nowrap;
       animation: marqueeScroll 28s linear infinite;
       font-size: 0.86rem;
@@ -339,13 +339,6 @@
         <button type="submit" class="btn btn-primary" style="width:100%; padding:12px;" id="btn-login"></button>
       </form>
 
-      
-      <div style="margin-top:12px;padding:10px;border-radius:12px;background:rgba(11,79,26,0.06);border:1px dashed rgba(11,79,26,0.3);">
-        <div style="font-size:0.78rem;font-weight:800;color:var(--green-dark);margin-bottom:6px;">Supabase Online Config (Hiari / Ukishapata Keys)</div>
-        <input id="sb-url" placeholder="https://xxxx.supabase.co" style="margin-bottom:6px;font-size:0.8rem;padding:7px 9px;" />
-        <input id="sb-key" placeholder="Supabase anon key" style="margin-bottom:6px;font-size:0.8rem;padding:7px 9px;" />
-        <button type="button" class="btn btn-sm btn-outline" onclick="saveSupabaseConfig()">Hifadhi Supabase Keys</button>
-      </div>
 
       <div id="login-hint" style="margin-top:14px; padding:11px; border-radius:12px; background:var(--green-soft); font-size:0.78rem; color:var(--green-dark);"></div>
     </div>
@@ -430,7 +423,7 @@
           audit: "Audit Log (Rais)",
           archive: "Kumbukumbu ya Awamu"
         },
-        loginHint: "Nenosiri la kwanza la Rais: <strong>MCCOHASSO-INIT-01</strong> (la mara moja). Nenosiri la Habari: <strong>MCCOHASSO-INIT-09</strong> (la mara moja). Master Password ya dharura huwekwa na Rais.",
+        loginHint: "Tumia akaunti ya wizara uliyopewa na uongozi wa MCCOHASSO. Nywila za dharura husimamiwa na Rais.",
         statCases: "Kesi / Fomu za Wizara",
         statInbox: "Kazi / Nyaraka Ulizotumiwa",
         statStudents: "Wanafunzi Waliosajiliwa",
@@ -486,7 +479,7 @@
           audit: "Audit Log (President)",
           archive: "Term Archive"
         },
-        loginHint: "President initial password: <strong>MCCOHASSO-INIT-01</strong> (one-time). Info initial: <strong>MCCOHASSO-INIT-09</strong> (one-time). Emergency master password is issued by the President.",
+        loginHint: "Sign in using the ministry account issued by MCCOHASSO leadership. Emergency recovery is managed by the President.",
         statCases: "Ministry Cases / Forms",
         statInbox: "Dispatched Tasks / Docs",
         statStudents: "Registered Students",
@@ -1457,8 +1450,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     window.MCCOHASSO_SUPABASE = {
-      url: localStorage.getItem("MCCOHASSO_SB_URL") || "",
-      anonKey: localStorage.getItem("MCCOHASSO_SB_KEY") || ""
+      url: localStorage.getItem("MCCOHASSO_SB_URL") || "https://digpjgyxxjgcxtptrnkq.supabase.co",
+      anonKey: localStorage.getItem("MCCOHASSO_SB_KEY") || "sb_publishable_z-oUUXt-ccQCWjK39qMy-Q_3Tbyp6Jw"
     };
     function saveSupabaseConfig() {
       const u = (document.getElementById("sb-url")?.value || "").trim();
