@@ -318,11 +318,12 @@
       <form id="login-form" onsubmit="handleLogin(event)">
         <div style="margin-bottom:12px;">
           <label id="lbl-ministry" for="login-ministry"></label>
-          <select id="login-ministry" required></select>
+          <select id="login-ministry" required onchange="syncAuthEmailHint()"></select>
         </div>
         <div style="margin-bottom:12px;">
           <label id="lbl-username" for="login-username"></label>
           <input id="login-username" type="text" required autocomplete="username" />
+          <div id="auth-email-preview" style="font-size:0.74rem;color:var(--muted);margin-top:4px;"></div>
         </div>
         <div style="margin-bottom:16px;">
           <label id="lbl-password" for="login-password"></label>
@@ -331,6 +332,10 @@
             <button type="button" class="eye-btn" onclick="togglePass('login-password')" aria-label="Toggle password">👁️</button>
           </div>
         </div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;margin-bottom:12px;cursor:pointer;">
+          <input type="checkbox" id="use-sb-auth" checked style="width:auto;" />
+          <span>Tumia Supabase Auth (Online Account)</span>
+        </label>
         <button type="submit" class="btn btn-primary" style="width:100%; padding:12px;" id="btn-login"></button>
       </form>
 
@@ -638,15 +643,41 @@
       inp.type = inp.type === "password" ? "text" : "password";
     }
 
-    function handleLogin(e) {
+    function syncAuthEmailHint() {
+      const code = document.getElementById("login-ministry")?.value || "president";
+      const userEl = document.getElementById("login-username");
+      if (userEl && !userEl.value) userEl.value = code;
+      const prev = document.getElementById("auth-email-preview");
+      if (prev) prev.textContent = `Supabase Auth Email: ${code}@mccohasso.local`;
+    }
+
+    async function handleLogin(e) {
       e.preventDefault();
       const s = STR[state.lang];
       const code = document.getElementById("login-ministry").value;
-      const user = document.getElementById("login-username").value.trim().toLowerCase();
+      const rawUser = document.getElementById("login-username").value.trim().toLowerCase();
       const pass = document.getElementById("login-password").value;
-      const m = state.ministries.find(x => x.code === code && x.username.toLowerCase() === user);
+      const useSbAuth = document.getElementById("use-sb-auth")?.checked ?? true;
+
+      const m = state.ministries.find(x => x.code === code);
       if (!m) return toast(s.invalidLogin);
 
+      if (useSbAuth && isOnlineMode && sbClient && sbClient.auth) {
+        const email = rawUser.includes("@") ? rawUser : `${code}@mccohasso.local`;
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password: pass });
+        if (!error && data?.user) {
+          await syncFromSupabase();
+          const linked = state.ministries.find(x => x.auth_user_id === data.user.id) || m;
+          enterPortal(linked.code);
+          return;
+        }
+        // Fallback to local/one-time check only if user explicitly matches username
+        if (rawUser !== m.username.toLowerCase()) {
+          return toast(error?.message || s.invalidLogin);
+        }
+      }
+
+      if (rawUser !== m.username.toLowerCase()) return toast(s.invalidLogin);
       const usedMaster = !state.masterPass.used && pass === state.masterPass.code;
       if (pass !== m.pass && !usedMaster) return toast(s.invalidLogin);
 
@@ -678,7 +709,7 @@
       document.getElementById("force-pass-modal").style.display = "flex";
     }
 
-    function submitForcedPassword(e) {
+    async function submitForcedPassword(e) {
       e.preventDefault();
       const p1 = document.getElementById("fp-new-pass").value;
       const p2 = document.getElementById("fp-confirm-pass").value;
@@ -687,6 +718,9 @@
       m.pass = p1;
       m.oneTimePass = false;
       m.mustChangePass = false;
+      if (isOnlineMode && sbClient?.auth) {
+        try { await sbClient.auth.updateUser({ password: p1 }); } catch (_) {}
+      }
       saveState();
       addAudit(m.code, "FORCED_PASSWORD_CHANGED", m.username);
       document.getElementById("force-pass-modal").style.display = "none";
@@ -707,10 +741,13 @@
       renderPortal();
     }
 
-    function logout(reason) {
+    async function logout(reason) {
       if (sessionMinistry) addAudit(sessionMinistry, "LOGOUT_" + reason.toUpperCase(), sessionMinistry);
       clearInterval(idleInterval);
       sessionMinistry = null;
+      if (isOnlineMode && sbClient?.auth) {
+        try { await sbClient.auth.signOut(); } catch (_) {}
+      }
       document.getElementById("portal-app").style.display = "none";
       document.getElementById("login-gate").style.display = "flex";
       document.getElementById("login-password").value = "";
@@ -1365,6 +1402,7 @@
               reg: remote.reg || dm.reg,
               dp: remote.dp_url || dm.dp,
               sig: remote.sig_url || dm.sig,
+              auth_user_id: remote.auth_user_id || dm.auth_user_id || null,
               mustChangePass: remote.must_change_pass ?? dm.mustChangePass,
               oneTimePass: remote.one_time_pass ?? dm.oneTimePass
             };
@@ -1375,6 +1413,21 @@
         if (sessionMinistry) renderPortal();
       } catch (e) {
         console.warn("Supabase sync skipped:", e);
+      }
+    }
+
+
+    async function uploadToStorageBucket(folder, file, fallbackDataUrl) {
+      if (!isOnlineMode || !sbClient?.storage || !file) return fallbackDataUrl;
+      try {
+        const ext = (file.name.split(".").pop() || "bin").toLowerCase();
+        const path = `${folder}/${sessionMinistry || "public"}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
+        const { error } = await sbClient.storage.from("mccohasso-files").upload(path, file, { upsert: false });
+        if (error) return fallbackDataUrl;
+        const { data } = await sbClient.storage.from("mccohasso-files").createSignedUrl(path, 60 * 60 * 24 * 365);
+        return data?.signedUrl || path;
+      } catch (_) {
+        return fallbackDataUrl;
       }
     }
 
@@ -1397,6 +1450,7 @@
 
     initSupabaseIfConfigured();
     syncChrome();
+    syncAuthEmailHint();
     syncFromSupabase();
   </script>
   <!-- SUPABASE ONLINE CONFIG -->
