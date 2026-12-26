@@ -273,8 +273,37 @@
       max-width: 360px; font-weight: 700;
     }
 
+    @media (max-width: 720px) {
+      :root { --header-offset: 168px; --footer-offset: 68px; }
+      .topbar { padding: 8px 12px; }
+      .topbar-inner { gap: 6px; }
+      .tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+        scrollbar-width: thin;
+      }
+      .tab-btn { flex: 0 0 auto; white-space: nowrap; font-size: 0.82rem; padding: 8px 12px; }
+      .stat-box.clickable-stat { cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+      .stat-box.clickable-stat:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(11,79,26,0.22); }
+    }
+    .stat-box.clickable-stat { cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .stat-box.clickable-stat:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(11,79,26,0.22); }
+
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 95;
+      background: rgba(4, 13, 7, 0.72);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .drawer-card {
+      width: 100%; max-width: 780px; max-height: 86vh; overflow-y: auto;
+      background: #fff; color: var(--text); border-radius: 22px 22px 0 0;
+      padding: 20px; box-shadow: var(--shadow-lg);
+    }
+
     @media print {
-      .fixed-top-chrome, .fixed-footer, .tabs, .no-print, #toast { display: none !important; }
+      .fixed-top-chrome, .fixed-footer, .tabs, .no-print, #toast, .drawer-backdrop { display: none !important; }
       body { background: #fff !important; }
       #portal-app { padding: 0 !important; }
       .official-sheet { border: 2px solid #000; box-shadow: none; }
@@ -423,6 +452,12 @@
         </div>
       </form>
     </div>
+  </div>
+
+  
+  <!-- QUICK ACTION DRAWER (INBOX / CASES) -->
+  <div class="drawer-backdrop" id="action-drawer" onclick="if(event.target===this)closeActionDrawer()">
+    <div class="drawer-card" id="action-drawer-body"></div>
   </div>
 
   <div id="toast"></div>
@@ -608,7 +643,7 @@
     let sessionMinistry = null;
     let pendingForceUser = null;
     let activeTab = "desk";
-    let idleSeconds = 60;
+    let idleSeconds = 300;
     let idleInterval = null;
     let pendingDocData = "";
     let pendingDocName = "";
@@ -813,13 +848,13 @@
       document.getElementById("login-gate").style.display = "flex";
       document.getElementById("login-password").value = "";
       syncChrome();
-      if (reason === "idle") toast(state.lang === "sw" ? "Umetolewa nje baada ya sekunde 60." : "Auto-logged out after 60s.");
+      if (reason === "idle") toast(state.lang === "sw" ? "Umetolewa nje baada ya dakika 5." : "Auto-logged out after 5 min.");
     }
 
     function startIdleTimer() {
       clearInterval(idleInterval);
-      idleSeconds = 60;
-      const reset = () => { idleSeconds = 60; };
+      idleSeconds = 300;
+      const reset = () => { idleSeconds = 300; };
       ["click", "keydown", "mousemove", "touchstart"].forEach(ev => window.addEventListener(ev, reset, { passive: true }));
       idleInterval = setInterval(() => {
         const el = document.getElementById("auto-logout-timer");
@@ -865,10 +900,26 @@
 
       return `
         <div class="grid-4" style="margin-bottom:16px;">
-          <div class="stat-box"><div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${s.statCases}</div><div class="stat-num">${myCases.length}</div></div>
-          <div class="stat-box red"><div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${s.statInbox}</div><div class="stat-num">${incoming.length}</div></div>
-          <div class="stat-box"><div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${s.statStudents}</div><div class="stat-num">${state.students.length}</div></div>
-          <div class="stat-box"><div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${s.statYear}</div><div class="stat-num" style="font-size:1.25rem;">${state.academicYear}</div></div>
+          <div class="stat-box clickable-stat" onclick="openCasesDrawer()" title="${isSw ? 'Bofya kuona kesi/fomu za wizara' : 'Click to view ministry cases'}">
+            <div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${s.statCases}</div>
+            <div class="stat-num">${myCases.length}</div>
+            <div style="font-size:0.72rem;color:var(--green);font-weight:700;margin-top:4px;">${isSw ? 'Bofya kufungua →' : 'Tap to open →'}</div>
+          </div>
+          <div class="stat-box red clickable-stat" onclick="openInboxDrawer()" title="${isSw ? 'Bofya kuona, kupakua na kujibu kazi/nyaraka' : 'Click to view, download & reply'}">
+            <div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${s.statInbox}</div>
+            <div class="stat-num">${incoming.length}</div>
+            <div style="font-size:0.72rem;color:var(--red);font-weight:700;margin-top:4px;">${isSw ? 'Bofya kufungua & kujibu →' : 'Tap to open & reply →'}</div>
+          </div>
+          <div class="stat-box clickable-stat" onclick="activeTab='students';renderPortal();">
+            <div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${s.statStudents}</div>
+            <div class="stat-num">${state.students.length}</div>
+            <div style="font-size:0.72rem;color:var(--green);font-weight:700;margin-top:4px;">${isSw ? 'Angalia orodha →' : 'View registry →'}</div>
+          </div>
+          <div class="stat-box clickable-stat" onclick="activeTab='archive';renderPortal();">
+            <div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${s.statYear}</div>
+            <div class="stat-num" style="font-size:1.25rem;">${state.academicYear}</div>
+            <div style="font-size:0.72rem;color:var(--green);font-weight:700;margin-top:4px;">${isSw ? 'Kumbukumbu →' : 'Archive →'}</div>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -1120,7 +1171,9 @@
                   <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
                     ${tr.ref ? `<span class="badge">${tr.ref}</span>` : ""}
                     ${tr.due ? `<span class="badge ${new Date(tr.due) < new Date() && !tr.ackAt ? 'red' : 'gold'}">${isSw ? "Mwisho" : "Due"}: ${tr.due}</span>` : ""}
+                    ${tr.ref ? `<button class="btn btn-sm btn-outline" onclick="downloadDoc('${tr.ref}')">${isSw ? "Pakua Faili" : "Download"}</button><button class="btn btn-sm btn-outline" onclick="saveTransferDocToCabinet('${tr.id}')">${isSw ? "Hifadhi Kabatini" : "Save to Cabinet"}</button>` : ""}
                     ${tr.ackAt ? `<span class="badge">${isSw ? "Imepokelewa" : "Ack"}: ${tr.ackAt}</span>` : `<button class="btn btn-sm btn-primary" onclick="ackTransfer('${tr.id}')">${isSw ? "Thibitisha Kupokea" : "Acknowledge"}</button>`}
+                    <button class="btn btn-sm btn-danger" onclick="replyAndReturnTransfer('${tr.id}')">${isSw ? "Jibu & Rudisha" : "Reply & Return"}</button>
                   </div>
                 </div>
               </div>
@@ -1429,7 +1482,7 @@
             <h3 style="color:var(--green-dark);">Audit Log (President Only)</h3>
             <div style="display:flex;gap:10px;align-items:center;">
               <button class="btn btn-sm btn-outline" onclick="exportAuditCsv()">Export CSV</button>
-              <label style="margin:0;display:flex;align-items:center;gap:6px;"><input id="audit-auto-logout-cb" type="checkbox" ${state.autoLogoutEnabled ? "checked" : ""} style="width:auto;" /> Auto-Logout (60s)</label><button class="btn btn-sm btn-primary" onclick="saveAuditSettings()">Save</button>
+              <label style="margin:0;display:flex;align-items:center;gap:6px;"><input id="audit-auto-logout-cb" type="checkbox" ${state.autoLogoutEnabled ? "checked" : ""} style="width:auto;" /> Auto-Logout (5 min)</label><button class="btn btn-sm btn-primary" onclick="saveAuditSettings()">Save</button>
             </div>
           </div>
           <div style="overflow-x:auto;">
@@ -1577,7 +1630,124 @@
     }
 
 
-        // Real Supabase Online Sync Helper (graceful fallback to localStorage if keys not set)
+    
+    function closeActionDrawer() {
+      const el = document.getElementById("action-drawer");
+      if (el) el.style.display = "none";
+    }
+
+    function openCasesDrawer() {
+      const isSw = state.lang === "sw";
+      const myCases = state.cases.filter(c => c.ministry === sessionMinistry);
+      const html = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="color:var(--green-dark);">${isSw ? "Kesi / Fomu za Wizara" : "Ministry Cases & Forms"} (${myCases.length})</h3>
+          <button class="btn btn-sm btn-outline" onclick="closeActionDrawer()">✕</button>
+        </div>
+        ${myCases.length ? myCases.map(c => `
+          <div style="border:1px solid rgba(11,79,26,0.2);border-radius:12px;padding:12px;margin-bottom:10px;background:#f8fcf9;">
+            <div style="font-weight:900;color:var(--green-dark);">${c.id} — ${c.title}</div>
+            <div style="font-size:0.8rem;color:var(--muted);">${c.studentName} (${c.reg}) • ${c.status}</div>
+            <p style="margin:6px 0;font-size:0.88rem;">${c.desc}</p>
+            <div style="font-size:0.82rem;margin-bottom:8px;"><strong>${isSw ? "Mrejesho" : "Response"}:</strong> ${c.studentResponse || "-"}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button class="btn btn-sm btn-outline" onclick="closeActionDrawer();fillStudentResponse('${c.id}')">${isSw ? "Weka Mrejesho" : "Respond"}</button>
+              <button class="btn btn-sm btn-outline" onclick="printCaseSlip('${c.id}')">${isSw ? "Risiti / PDF" : "Slip / PDF"}</button>
+              <button class="btn btn-sm btn-primary" onclick="closeActionDrawer();activeTab='form';renderPortal();">${isSw ? "Fungua Fomu Rasmi" : "Open Official Form"}</button>
+            </div>
+          </div>
+        `).join("") : `<p style="color:var(--muted);">${isSw ? "Hakuna kesi bado. Unaweza kufungua kesi hapo chini kwenye Dawati." : "No cases yet."}</p>`}
+      `;
+      document.getElementById("action-drawer-body").innerHTML = html;
+      document.getElementById("action-drawer").style.display = "flex";
+    }
+
+    function openInboxDrawer() {
+      const isSw = state.lang === "sw";
+      const incoming = state.transfers.filter(tr => tr.to === sessionMinistry);
+      const html = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="color:var(--red);">${isSw ? "Kazi / Nyaraka Ulizotumiwa" : "Incoming Tasks & Docs"} (${incoming.length})</h3>
+          <button class="btn btn-sm btn-outline" onclick="closeActionDrawer()">✕</button>
+        </div>
+        ${incoming.length ? incoming.map(tr => {
+          const sender = getMinistry(tr.from) || { officer: tr.from, name_sw: tr.from, name_en: tr.from, phone: "-", reg: "-" };
+          return `
+            <div style="border:1px solid rgba(11,79,26,0.2);border-radius:12px;padding:12px;margin-bottom:10px;background:#fff;">
+              <div style="font-weight:900;color:var(--green-dark);">${isSw ? sender.name_sw : sender.name_en} (${sender.officer})</div>
+              <div style="font-size:0.78rem;color:var(--muted);">${tr.id} • ${tr.time} ${tr.due ? "• Due: " + tr.due : ""}</div>
+              <p style="margin:8px 0;font-size:0.9rem;">${tr.note}</p>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                ${tr.ref ? `<button class="btn btn-sm btn-outline" onclick="downloadDoc('${tr.ref}')">${isSw ? "Pakua" : "Download"} (${tr.ref})</button><button class="btn btn-sm btn-outline" onclick="saveTransferDocToCabinet('${tr.id}')">${isSw ? "Hifadhi Kabatini" : "Save"}</button>` : ""}
+                ${!tr.ackAt ? `<button class="btn btn-sm btn-primary" onclick="ackTransfer('${tr.id}');openInboxDrawer();">${isSw ? "Thibitisha Kupokea" : "Acknowledge"}</button>` : `<span class="badge">${tr.ackAt}</span>`}
+                <button class="btn btn-sm btn-danger" onclick="closeActionDrawer();replyAndReturnTransfer('${tr.id}')">${isSw ? "Jibu & Rudisha" : "Reply & Return"}</button>
+              </div>
+            </div>
+          `;
+        }).join("") : `<p style="color:var(--muted);">${isSw ? "Hakuna kazi au nyaraka ulizotumiwa." : "No incoming dispatches."}</p>`}
+      `;
+      document.getElementById("action-drawer-body").innerHTML = html;
+      document.getElementById("action-drawer").style.display = "flex";
+    }
+
+    function saveTransferDocToCabinet(transferId) {
+      const tr = state.transfers.find(x => x.id === transferId);
+      if (!tr || !tr.ref) return;
+      const orig = state.docs.find(d => d.ref === tr.ref);
+      const copyRef = "COPY-" + Date.now().toString(36).toUpperCase();
+      const copyObj = {
+        ref: copyRef,
+        owner: sessionMinistry,
+        title: (orig ? orig.title : tr.ref) + " (From " + tr.from.toUpperCase() + ")",
+        fileName: orig ? orig.fileName : (copyRef + ".txt"),
+        dataUrl: orig ? orig.dataUrl : ("data:text/plain;charset=utf-8," + encodeURIComponent(tr.note)),
+        createdAt: new Date().toLocaleString()
+      };
+      state.docs.unshift(copyObj);
+      saveState();
+      if (isOnlineMode && sbClient) {
+        sbClient.from("docs").insert({
+          ref: copyObj.ref, owner: copyObj.owner, title: copyObj.title,
+          file_name: copyObj.fileName, file_url: copyObj.dataUrl, created_label: copyObj.createdAt
+        }).then(() => {});
+      }
+      addAudit(sessionMinistry, "SAVE_TRANSFER_DOC", copyRef);
+      toast(state.lang === "sw" ? "Imehifadhiwa kwenye kabati lako." : "Saved to your cabinet.");
+    }
+
+    function replyAndReturnTransfer(transferId) {
+      const tr = state.transfers.find(x => x.id === transferId);
+      if (!tr) return;
+      const reply = prompt(state.lang === "sw"
+        ? `Andika jibu / mrejesho wa kurudisha kwa ${tr.from.toUpperCase()}:`
+        : `Enter reply to return to ${tr.from.toUpperCase()}:`);
+      if (!reply || !reply.trim()) return;
+      tr.ackAt = tr.ackAt || new Date().toLocaleString();
+      const ret = {
+        id: "TR-" + Date.now().toString(36).toUpperCase(),
+        from: sessionMinistry,
+        to: tr.from,
+        ref: tr.ref || "",
+        note: `[RE: ${tr.id}] ${reply.trim()}`,
+        due: "",
+        ackAt: "",
+        time: new Date().toLocaleString()
+      };
+      state.transfers.unshift(ret);
+      saveState();
+      if (isOnlineMode && sbClient) {
+        sbClient.from("transfers").update({ ack_at: tr.ackAt }).eq("id", tr.id).then(() => {});
+        sbClient.from("transfers").insert({
+          id: ret.id, from_code: ret.from, to_code: ret.to, doc_ref: ret.ref || null,
+          note: ret.note, due_date: null, ack_at: null, created_label: ret.time
+        }).then(() => {});
+      }
+      addAudit(sessionMinistry, "REPLY_RETURN_" + tr.from.toUpperCase(), tr.id);
+      renderPortal();
+      toast(state.lang === "sw" ? "Jibu limerudishwa ilipotoka." : "Reply returned to sender.");
+    }
+
+    // Real Supabase Online Sync Helper (graceful fallback to localStorage if keys not set)
     let sbClient = null;
     let isOnlineMode = false;
 
