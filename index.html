@@ -430,6 +430,13 @@
   <!-- FIXED FOOTER -->
   <footer class="fixed-footer">© 2026 MCCOHASSO Student Government Portal —created by rk +255-621-307-828</footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    window.MCCOHASSO_SUPABASE = {
+      url: localStorage.getItem("MCCOHASSO_SB_URL") || "https://digpjgyxxjgcxtptrnkq.supabase.co",
+      anonKey: localStorage.getItem("MCCOHASSO_SB_KEY") || "sb_publishable_z-oUUXt-ccQCWjK39qMy-Q_3Tbyp6Jw"
+    };
+  </script>
   <script>
     const STORAGE_KEY = "MCCOHASSO_PORTAL_V4";
     const REG_REGEX = /^NS\s*\d{4}\/\d{4}\/\d{4}$/i;
@@ -621,14 +628,20 @@
     }
 
     function addAudit(actorCode, action, ref) {
-      state.auditLogs.unshift({
+      const entry = {
         id: "AUD-" + Date.now().toString(36).toUpperCase(),
         actor: actorCode,
         action,
         ref,
         time: new Date().toLocaleString()
-      });
+      };
+      state.auditLogs.unshift(entry);
       saveState();
+      if (isOnlineMode && sbClient) {
+        sbClient.from("audit_logs").insert({
+          id: entry.id, actor_code: actorCode, action, ref: ref || "", created_label: entry.time
+        }).then(() => {});
+      }
     }
 
     function setLang(lang) {
@@ -984,7 +997,15 @@
         status: state.lang === "sw" ? "Wazi" : "Open",
         createdAt: new Date().toLocaleString()
       });
+      const row = state.cases[0];
       saveState();
+      if (isOnlineMode && sbClient) {
+        sbClient.from("cases").insert({
+          id: row.id, ministry: row.ministry, reg: row.reg, student_name: row.studentName,
+          title: row.title, description: row.desc, is_conf: row.conf,
+          student_response: row.studentResponse, status: row.status, created_label: row.createdAt
+        }).then(({ error }) => { if (error) toast("Cases DB: " + error.message); });
+      }
       addAudit(sessionMinistry, "CREATE_CASE", id);
       renderPortal();
     }
@@ -1121,15 +1142,20 @@
     function addDoc(e) {
       e.preventDefault();
       const ref = "DOC-" + Date.now().toString(36).toUpperCase();
-      state.docs.unshift({
-        ref, owner: sessionMinistry,
-        title: document.getElementById("doc-title").value.trim(),
-        fileName: pendingDocName || (ref + ".txt"),
-        dataUrl: pendingDocData || ("data:text/plain;charset=utf-8," + encodeURIComponent("MCCOHASSO " + ref)),
-        createdAt: new Date().toLocaleString()
-      });
+      const title = document.getElementById("doc-title").value.trim();
+      const fileName = pendingDocName || (ref + ".txt");
+      const dataUrl = pendingDocData || ("data:text/plain;charset=utf-8," + encodeURIComponent("MCCOHASSO " + ref));
+      const createdAt = new Date().toLocaleString();
+      const docObj = { ref, owner: sessionMinistry, title, fileName, dataUrl, createdAt };
+      state.docs.unshift(docObj);
       pendingDocData = ""; pendingDocName = "";
       saveState();
+      if (isOnlineMode && sbClient) {
+        sbClient.from("docs").insert({
+          ref: docObj.ref, owner: docObj.owner, title: docObj.title,
+          file_name: docObj.fileName, file_url: docObj.dataUrl, created_label: docObj.createdAt
+        }).then(({ error }) => { if (error) toast("Docs DB: " + error.message); });
+      }
       addAudit(sessionMinistry, "UPLOAD_DOC", ref);
       renderPortal();
     }
@@ -1150,6 +1176,9 @@
       if (!tr) return;
       tr.ackAt = new Date().toLocaleString();
       saveState();
+      if (isOnlineMode && sbClient) {
+        sbClient.from("transfers").update({ ack_at: tr.ackAt }).eq("id", id).then(() => {});
+      }
       addAudit(sessionMinistry, "ACK_DISPATCH", id);
       renderPortal();
       toast(state.lang === "sw" ? "Upokeaji umethibitishwa." : "Receipt acknowledged.");
@@ -1161,11 +1190,20 @@
       const ref = document.getElementById("tr-doc").value;
       const note = document.getElementById("tr-note").value.trim();
       const due = document.getElementById("tr-due").value || "";
-      state.transfers.unshift({ id: "TR-" + Date.now().toString(36).toUpperCase(), from: sessionMinistry, to, ref, note, due, ackAt: "", time: new Date().toLocaleString() });
+      const tr = { id: "TR-" + Date.now().toString(36).toUpperCase(), from: sessionMinistry, to, ref, note, due, ackAt: "", time: new Date().toLocaleString() };
+      state.transfers.unshift(tr);
       saveState();
+      if (isOnlineMode && sbClient) {
+        sbClient.from("transfers").insert({
+          id: tr.id, from_code: tr.from, to_code: tr.to, doc_ref: tr.ref || null,
+          note: tr.note, due_date: tr.due || null, ack_at: null, created_label: tr.time
+        }).then(({ error }) => {
+          if (error) toast("Transfers DB error: " + error.message);
+        });
+      }
       addAudit(sessionMinistry, "DISPATCH_" + to.toUpperCase(), ref || "TASK");
       renderPortal();
-      toast(state.lang === "sw" ? "Imetumwa pamoja na wasifu wako." : "Sent with your officer profile.");
+      toast(state.lang === "sw" ? "Imetumwa kwenye Supabase pamoja na wasifu wako." : "Sent to Supabase with your officer profile.");
     }
 
     function renderFormSheet(m) {
@@ -1562,6 +1600,8 @@
       }
     }
 
+    let sbRealtimeChannel = null;
+
     async function syncFromSupabase() {
       if (!isOnlineMode || !sbClient) return;
       try {
@@ -1572,14 +1612,15 @@
           state.branding.stamp = bRows.stamp_url || state.branding.stamp;
           state.branding.watermarkPhoto = bRows.watermark_photo_url || state.branding.watermarkPhoto;
           state.branding.watermarkText = bRows.watermark_text || state.branding.watermarkText;
-          if (bRows.watermark_photo_url && !bRows.watermark_text) {
+          if (bRows.watermark_type === "image" || bRows.watermark_type === "text") {
+            state.branding.watermarkType = bRows.watermark_type;
+          } else if (bRows.watermark_photo_url && !bRows.watermark_text) {
             state.branding.watermarkType = "image";
-          } else if (bRows.watermark_text) {
-            state.branding.watermarkType = state.branding.watermarkType || "text";
           }
           state.academicYear = bRows.academic_year || state.academicYear;
           state.autoLogoutEnabled = bRows.auto_logout_enabled ?? state.autoLogoutEnabled;
         }
+
         const { data: mRows } = await sbClient.from("ministries").select("*");
         if (mRows && mRows.length) {
           state.ministries = state.ministries.map(dm => {
@@ -1598,12 +1639,74 @@
             };
           });
         }
+
+        const [casesRes, docsRes, trRes, stRes, archRes, audRes] = await Promise.all([
+          sbClient.from("cases").select("*").order("created_at", { ascending: false }),
+          sbClient.from("docs").select("*").order("created_at", { ascending: false }),
+          sbClient.from("transfers").select("*").order("created_at", { ascending: false }),
+          sbClient.from("students").select("*").order("serial", { ascending: true }),
+          sbClient.from("archives").select("*").order("closed_at", { ascending: false }),
+          sbClient.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(200)
+        ]);
+
+        if (!casesRes.error && Array.isArray(casesRes.data)) {
+          state.cases = casesRes.data.map(r => ({
+            id: r.id, ministry: r.ministry, reg: r.reg, studentName: r.student_name || "-",
+            title: r.title, desc: r.description || "", conf: Boolean(r.is_conf),
+            studentResponse: r.student_response || "", status: r.status || "Open",
+            createdAt: r.created_label || new Date(r.created_at || Date.now()).toLocaleString()
+          }));
+        }
+        if (!docsRes.error && Array.isArray(docsRes.data)) {
+          state.docs = docsRes.data.map(r => ({
+            ref: r.ref, owner: r.owner, title: r.title, fileName: r.file_name || r.ref,
+            dataUrl: r.file_url || "", createdAt: r.created_label || new Date(r.created_at || Date.now()).toLocaleString()
+          }));
+        }
+        if (!trRes.error && Array.isArray(trRes.data)) {
+          state.transfers = trRes.data.map(r => ({
+            id: r.id, from: r.from_code, to: r.to_code, ref: r.doc_ref || "",
+            note: r.note || "", due: r.due_date || "", ackAt: r.ack_at || "",
+            time: r.created_label || new Date(r.created_at || Date.now()).toLocaleString()
+          }));
+        }
+        if (!stRes.error && Array.isArray(stRes.data) && stRes.data.length) {
+          state.students = stRes.data.map((r, i) => ({
+            serial: r.serial || i + 1, name: r.full_name, reg: r.reg, year: r.study_year || "First Year"
+          }));
+        }
+        if (!archRes.error && Array.isArray(archRes.data)) {
+          state.archives = archRes.data.map(r => ({
+            year: r.year, casesCount: r.cases_count || 0, studentsCount: r.students_count || 0,
+            closedAt: r.closed_label || new Date(r.closed_at || Date.now()).toLocaleString()
+          }));
+        }
+        if (!audRes.error && Array.isArray(audRes.data)) {
+          state.auditLogs = audRes.data.map(r => ({
+            id: r.id, actor: r.actor_code, action: r.action, ref: r.ref || "",
+            time: r.created_label || new Date(r.created_at || Date.now()).toLocaleString()
+          }));
+        }
+
         saveState();
         syncChrome();
         if (sessionMinistry) renderPortal();
+        subscribeRealtime();
       } catch (e) {
         console.warn("Supabase sync skipped:", e);
       }
+    }
+
+    function subscribeRealtime() {
+      if (!isOnlineMode || !sbClient?.channel || sbRealtimeChannel) return;
+      sbRealtimeChannel = sbClient
+        .channel("mccohasso-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "transfers" }, () => syncFromSupabase())
+        .on("postgres_changes", { event: "*", schema: "public", table: "cases" }, () => syncFromSupabase())
+        .on("postgres_changes", { event: "*", schema: "public", table: "docs" }, () => syncFromSupabase())
+        .on("postgres_changes", { event: "*", schema: "public", table: "branding" }, () => syncFromSupabase())
+        .on("postgres_changes", { event: "*", schema: "public", table: "ministries" }, () => syncFromSupabase())
+        .subscribe();
     }
 
 
@@ -1694,8 +1797,13 @@
           query = query.eq("code", m.code);
         }
         const { error } = await query;
-        return !error;
-      } catch (_) {
+        if (error) {
+          toast("Supabase ministries error: " + error.message);
+          return false;
+        }
+        return true;
+      } catch (err) {
+        toast("Supabase error: " + String(err));
         return false;
       }
     }
@@ -1740,25 +1848,6 @@
     syncAuthEmailHint();
     syncFromSupabase();
   </script>
-  <!-- SUPABASE ONLINE CONFIG -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    window.MCCOHASSO_SUPABASE = {
-      url: localStorage.getItem("MCCOHASSO_SB_URL") || "https://digpjgyxxjgcxtptrnkq.supabase.co",
-      anonKey: localStorage.getItem("MCCOHASSO_SB_KEY") || "sb_publishable_z-oUUXt-ccQCWjK39qMy-Q_3Tbyp6Jw"
-    };
-    function saveSupabaseConfig() {
-      const u = (document.getElementById("sb-url")?.value || "").trim();
-      const k = (document.getElementById("sb-key")?.value || "").trim();
-      localStorage.setItem("MCCOHASSO_SB_URL", u);
-      localStorage.setItem("MCCOHASSO_SB_KEY", k);
-      window.MCCOHASSO_SUPABASE = { url: u, anonKey: k };
-      alert("Supabase config saved. Reloading...");
-      location.reload();
-    }
-    initSupabaseIfConfigured();
-    syncChrome();
-    syncFromSupabase();
-  </script>
+
 </body>
 </html>
