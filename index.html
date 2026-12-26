@@ -327,6 +327,7 @@
           </div>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;" id="header-actions">
+          <button class="btn btn-sm btn-outline" id="notif-btn" onclick="unreadNotifCount=0;this.querySelector('#notif-badge').style.display='none';if(sessionMinistry)openInboxDrawer();" title="Notifications">🔔 <span class="badge red" id="notif-badge" style="display:none;padding:1px 6px;">0</span></button>
           <span class="badge" id="online-mode-badge">LOCAL</span>
           <span class="badge gold" id="auto-logout-timer" style="display:none;"></span>
           <button class="btn btn-sm btn-outline" onclick="setLang('sw')">SW</button>
@@ -649,6 +650,46 @@
     let pendingDocName = "";
 
     function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function esc(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    let unreadNotifCount = 0;
+    function playNotifBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.value = 880;
+        g.gain.value = 0.05;
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start();
+        o.stop(ctx.currentTime + 0.14);
+      } catch (_) {}
+    }
+
+    function notifyLiveEvent(title, body) {
+      unreadNotifCount++;
+      toast(`🔔 ${title}: ${body}`);
+      playNotifBeep();
+      if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification(title, { body }); } catch (_) {}
+      }
+      const badge = document.getElementById("notif-badge");
+      if (badge) {
+        badge.textContent = String(unreadNotifCount);
+        badge.style.display = "inline-block";
+      }
+    }
+
     function normalizeReg(raw) { return (raw || "").trim().toUpperCase().replace(/\s+/g, ""); }
     function getMinistry(code) { return state.ministries.find(m => m.code === code); }
     function canManageGovernance() { return sessionMinistry === "president" || sessionMinistry === "info"; }
@@ -851,11 +892,15 @@
       if (reason === "idle") toast(state.lang === "sw" ? "Umetolewa nje baada ya dakika 5." : "Auto-logged out after 5 min.");
     }
 
+    let idleListenersBound = false;
     function startIdleTimer() {
       clearInterval(idleInterval);
       idleSeconds = 300;
       const reset = () => { idleSeconds = 300; };
-      ["click", "keydown", "mousemove", "touchstart"].forEach(ev => window.addEventListener(ev, reset, { passive: true }));
+      if (!idleListenersBound) {
+        ["click", "keydown", "mousemove", "touchstart"].forEach(ev => window.addEventListener(ev, reset, { passive: true }));
+        idleListenersBound = true;
+      }
       idleInterval = setInterval(() => {
         const el = document.getElementById("auto-logout-timer");
         if (!state.autoLogoutEnabled) { el.textContent = "Auto-Logout: OFF"; return; }
@@ -989,6 +1034,24 @@
             </table>
           </div>
         </div>
+        <div class="glass card">
+          <h3 style="color:var(--red);margin-bottom:8px;">Kusafisha Hifadhidata (Rais & Waziri wa Habari)</h3>
+          <p style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">Futa nyaraka, uhamisho au kesi zisizotakiwa ili kuzuia database kujaa haraka.</p>
+          <div class="grid-2" style="gap:12px;">
+            <div>
+              <strong>Nyaraka (${state.docs.length})</strong>
+              <ul style="list-style:none;margin-top:6px;">
+                ${state.docs.slice(0, 12).map(d => `<li style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(0,0,0,0.08);"><span>${esc(d.ref)} — ${esc(d.title)}</span><button class="btn btn-sm btn-danger" onclick="deleteRecordByGov('docs','ref','${esc(d.ref)}','Doc')">Futa</button></li>`).join("") || "<li>-</li>"}
+              </ul>
+            </div>
+            <div>
+              <strong>Uhamisho / Kazi (${state.transfers.length})</strong>
+              <ul style="list-style:none;margin-top:6px;">
+                ${state.transfers.slice(0, 12).map(t => `<li style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(0,0,0,0.08);"><span>${esc(t.id)} (${esc(t.from)}→${esc(t.to)})</span><button class="btn btn-sm btn-danger" onclick="deleteRecordByGov('transfers','id','${esc(t.id)}','Transfer')">Futa</button></li>`).join("") || "<li>-</li>"}
+              </ul>
+            </div>
+          </div>
+        </div>
       `;
     }
 
@@ -1065,9 +1128,14 @@
       const resp = prompt(state.lang === "sw" ? "Weka mrejesho wa mwanafunzi:" : "Enter student response:");
       if (!resp) return;
       const c = state.cases.find(x => x.id === id);
+      if (!c) return;
       c.studentResponse = resp.trim();
       c.status = state.lang === "sw" ? "Imerejewa" : "Responded";
       saveState();
+      if (isOnlineMode && sbClient) {
+        sbClient.from("cases").update({ student_response: c.studentResponse, status: c.status }).eq("id", id)
+          .then(({ error }) => { if (error) toast("Cases update: " + error.message); });
+      }
       addAudit(sessionMinistry, "STUDENT_RESPONSE", id);
       renderPortal();
     }
@@ -1102,8 +1170,13 @@
 
     function closeCase(id) {
       const c = state.cases.find(x => x.id === id);
+      if (!c) return;
       c.status = state.lang === "sw" ? "Imefungwa" : "Closed";
       saveState();
+      if (isOnlineMode && sbClient) {
+        sbClient.from("cases").update({ status: c.status }).eq("id", id)
+          .then(({ error }) => { if (error) toast("Cases close: " + error.message); });
+      }
       addAudit(sessionMinistry, "CLOSE_CASE", id);
       renderPortal();
     }
@@ -1119,7 +1192,11 @@
             <h3 style="color:var(--green-dark);margin-bottom:10px;">${s.myCabinet}</h3>
             <form onsubmit="addDoc(event)">
               <div style="margin-bottom:8px;"><label>${isSw ? "Jina la Nyaraka" : "Document Title"}</label><input id="doc-title" required /></div>
-              <div style="margin-bottom:8px;"><label>${isSw ? "Faili" : "File"}</label><input type="file" onchange="handleDocFile(event)" /></div>
+              <div class="grid-2" style="gap:8px;margin-bottom:8px;">
+                <div><label>${isSw ? "Chagua Faili (PDF/Doc/Picha)" : "Select File"}</label><input type="file" onchange="handleDocFile(event)" /></div>
+                <div><label>${isSw ? "Fungua Kamera (Scan Hardcopy)" : "Scan With Camera"}</label><input type="file" accept="image/*" capture="environment" onchange="handleDocFile(event)" /></div>
+              </div>
+              <div id="doc-preview-name" style="font-size:0.78rem;color:var(--green-dark);margin-bottom:8px;"></div>
               <button class="btn btn-primary" type="submit">${s.uploadDoc}</button>
             </form>
             <table style="margin-top:12px;">
@@ -1186,9 +1263,14 @@
     function handleDocFile(e) {
       const f = e.target.files[0];
       if (!f) return;
-      pendingDocName = f.name;
+      pendingDocName = f.name || ("scan-" + Date.now() + ".jpg");
       const r = new FileReader();
-      r.onload = () => { pendingDocData = r.result; };
+      r.onload = () => {
+        pendingDocData = r.result;
+        const prev = document.getElementById("doc-preview-name");
+        if (prev) prev.textContent = "📎 " + pendingDocName;
+        toast(state.lang === "sw" ? "Nyaraka/scan imechaguliwa. Bonyeza Hifadhi Nyaraka." : "Document ready. Click Store Document.");
+      };
       r.readAsDataURL(f);
     }
 
@@ -1259,40 +1341,177 @@
       toast(state.lang === "sw" ? "Imetumwa kwenye Supabase pamoja na wasifu wako." : "Sent to Supabase with your officer profile.");
     }
 
+    let formDraft = {
+      id: "",
+      reg: "NS4766/0045/2018",
+      studentName: "",
+      title: "",
+      desc: "",
+      studentResponse: "",
+      toPresident: false,
+      ministerSigned: false,
+      presidentSigned: false
+    };
+
+    function resetFormDraftForNext() {
+      formDraft = {
+        id: "FORM-" + new Date().getFullYear() + "-" + Math.floor(1000 + Math.random() * 9000),
+        reg: "NS4766/0045/2018",
+        studentName: "",
+        title: "",
+        desc: "",
+        studentResponse: "",
+        toPresident: false,
+        ministerSigned: false,
+        presidentSigned: false
+      };
+      renderPortal();
+      toast(state.lang === "sw" ? "Fomu mpya imeandaliwa." : "New blank form ready.");
+    }
+
+    function saveAndPrepareAnotherForm(m) {
+      const reg = normalizeReg(document.getElementById("fd-reg")?.value || formDraft.reg);
+      const title = (document.getElementById("fd-title")?.value || "").trim();
+      const desc = (document.getElementById("fd-desc")?.value || "").trim();
+      const resp = (document.getElementById("fd-resp")?.value || "").trim();
+      const toPres = Boolean(document.getElementById("fd-to-pres")?.checked);
+      const minSign = Boolean(document.getElementById("fd-min-sign")?.checked);
+      const presSign = Boolean(document.getElementById("fd-pres-sign")?.checked);
+      if (!title || !desc) {
+        return toast(state.lang === "sw" ? "Jaza kichwa cha fomu na maelezo." : "Fill title and details.");
+      }
+      const student = state.students.find(s => normalizeReg(s.reg) === reg);
+      const caseId = (document.getElementById("fd-id")?.value || formDraft.id || ("FORM-" + Date.now().toString(36).toUpperCase())).trim();
+      const newCase = {
+        id: caseId,
+        ministry: m.code,
+        reg,
+        studentName: student ? student.name : (document.getElementById("fd-name")?.value || "Unverified"),
+        title: title + (toPres ? " [→ RAIS]" : ""),
+        desc: desc + (minSign ? " | Signed: " + m.officer : "") + (presSign ? " | Pres Signed" : ""),
+        conf: false,
+        studentResponse: resp,
+        status: toPres ? (state.lang === "sw" ? "Imepelekwa kwa Rais" : "Sent to President") : (state.lang === "sw" ? "Imeandaliwa" : "Filed"),
+        createdAt: new Date().toLocaleString()
+      };
+      state.cases.unshift(newCase);
+      if (toPres && m.code !== "president") {
+        const tr = {
+          id: "TR-" + Date.now().toString(36).toUpperCase(),
+          from: m.code,
+          to: "president",
+          ref: caseId,
+          note: `[FOMU RASMI] ${title} — ${desc}`,
+          due: "",
+          ackAt: "",
+          time: new Date().toLocaleString()
+        };
+        state.transfers.unshift(tr);
+        if (isOnlineMode && sbClient) {
+          sbClient.from("transfers").insert({
+            id: tr.id, from_code: tr.from, to_code: tr.to, doc_ref: tr.ref,
+            note: tr.note, due_date: null, ack_at: null, created_label: tr.time
+          }).then(() => {});
+        }
+      }
+      saveState();
+      if (isOnlineMode && sbClient) {
+        sbClient.from("cases").insert({
+          id: newCase.id, ministry: newCase.ministry, reg: newCase.reg, student_name: newCase.studentName,
+          title: newCase.title, description: newCase.desc, is_conf: false,
+          student_response: newCase.studentResponse, status: newCase.status, created_label: newCase.createdAt
+        }).then(() => {});
+      }
+      addAudit(m.code, "SAVE_FORM_NEW_DRAFT", caseId);
+      formDraft = {
+        id: "FORM-" + new Date().getFullYear() + "-" + Math.floor(1000 + Math.random() * 9000),
+        reg: "NS4766/0045/2018",
+        studentName: "",
+        title: "",
+        desc: "",
+        studentResponse: "",
+        toPresident: false,
+        ministerSigned: false,
+        presidentSigned: false
+      };
+      renderPortal();
+      toast(state.lang === "sw" ? "Fomu imehifadhiwa! Sasa unaweza kuandaa fomu nyingine." : "Form saved! Ready for another form.");
+    }
+
     function renderFormSheet(m) {
       const isSw = state.lang === "sw";
-      const c = state.cases.find(x => x.ministry === m.code) || {
-        id: "FORM-2026-0001", reg: "NS4766/0045/2018", studentName: "-", title: "-", desc: "-", studentResponse: "-"
-      };
+      if (!formDraft.id) {
+        const latest = state.cases.find(x => x.ministry === m.code);
+        formDraft = {
+          id: latest ? latest.id : ("FORM-" + new Date().getFullYear() + "-0001"),
+          reg: latest ? latest.reg : "NS4766/0045/2018",
+          studentName: latest ? latest.studentName : "-",
+          title: latest ? latest.title : "",
+          desc: latest ? latest.desc : "",
+          studentResponse: latest ? latest.studentResponse : "",
+          toPresident: false,
+          ministerSigned: Boolean(m.sig),
+          presidentSigned: false
+        };
+      }
+      const pres = getMinistry("president") || { officer: "Rais wa MCCOHASSO", reg: "NS4766/0001/2018", sig: "" };
       const b = state.branding;
       return `
-        <div class="glass card no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <h3 style="color:var(--green-dark);">${isSw ? "Fomu Rasmi Yenye Muhuri, Saini & Watermark" : "Official Form With Seal, Signature & Watermark"}</h3>
-          <button class="btn btn-primary" onclick="window.print()">${isSw ? "Chapisha / PDF" : "Print / PDF"}</button>
+        <div class="glass card no-print">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <h3 style="color:var(--green-dark);">${isSw ? "Fomu Rasmi (Andaa, Saini, Hifadhi & Endelea Nyingine)" : "Official Form Builder"}</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button class="btn btn-outline" onclick="resetFormDraftForNext()">+ ${isSw ? "Fomu Mpya" : "New Form"}</button>
+              <button class="btn btn-primary" onclick="saveAndPrepareAnotherForm(getMinistry(sessionMinistry))">${isSw ? "Hifadhi & Andaa Nyingine" : "Save & Next Form"}</button>
+              <button class="btn btn-outline" onclick="window.print()">${isSw ? "Chapisha / PDF" : "Print / PDF"}</button>
+            </div>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div><label>Ref No</label><input id="fd-id" value="${esc(formDraft.id)}" oninput="formDraft.id=this.value" /></div>
+            <div><label>Reg No</label><input id="fd-reg" value="${esc(formDraft.reg)}" oninput="formDraft.reg=this.value" /></div>
+            <div><label>${isSw ? "Jina la Mwanafunzi" : "Student Name"}</label><input id="fd-name" value="${esc(formDraft.studentName)}" oninput="formDraft.studentName=this.value" /></div>
+            <div><label>${isSw ? "Kichwa / Tukio" : "Subject / Case"}</label><input id="fd-title" value="${esc(formDraft.title)}" oninput="formDraft.title=this.value;document.getElementById('pv-title').textContent=this.value;" /></div>
+          </div>
+          <div style="margin-top:8px;"><label>${isSw ? "Maelezo" : "Details"}</label><textarea id="fd-desc" rows="2" oninput="formDraft.desc=this.value;document.getElementById('pv-desc').textContent=this.value;">${esc(formDraft.desc)}</textarea></div>
+          <div style="margin-top:8px;"><label>${isSw ? "Mrejesho" : "Response"}</label><input id="fd-resp" value="${esc(formDraft.studentResponse)}" oninput="formDraft.studentResponse=this.value;document.getElementById('pv-resp').textContent=this.value;" /></div>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;align-items:center;">
+            <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="fd-min-sign" ${formDraft.ministerSigned ? "checked" : ""} onchange="formDraft.ministerSigned=this.checked;renderPortal();" style="width:auto;" /> ${isSw ? "Sahihi ya Waziri Husika" : "Minister Signature"}</label>
+            <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="fd-to-pres" ${formDraft.toPresident ? "checked" : ""} onchange="formDraft.toPresident=this.checked;renderPortal();" style="width:auto;" /> ${isSw ? "Inaenda kwa Rais" : "Route to President"}</label>
+            <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="fd-pres-sign" ${formDraft.presidentSigned ? "checked" : ""} onchange="formDraft.presidentSigned=this.checked;renderPortal();" style="width:auto;" /> ${isSw ? "Sahihi ya Rais" : "President Signature"}</label>
+          </div>
         </div>
+
         <div class="official-sheet">
           <div class="watermark-layer">
             ${(b.watermarkType === "image")
               ? (b.watermarkPhoto ? `<img src="${b.watermarkPhoto}" alt="WM">` : "")
-              : (b.watermarkText || "MCCOHASSO")}
+              : esc(b.watermarkText || "MCCOHASSO")}
           </div>
           <div class="sheet-content">
             <div style="text-align:center;border-bottom:2px solid var(--green);padding-bottom:10px;margin-bottom:14px;">
               <img src="${b.banner || 'MCCOHASSO BUNNER.png'}" class="identity-banner" onerror="this.style.display='none'" />
-              <h2 style="color:var(--green-dark);margin-top:6px;">${isSw ? m.name_sw : m.name_en}</h2>
-              <div style="font-size:0.84rem;color:var(--muted);">Ref: <strong>${c.id}</strong> • ${new Date().toLocaleDateString()}</div>
+              <h2 style="color:var(--green-dark);margin-top:6px;">${esc(isSw ? m.name_sw : m.name_en)}</h2>
+              <div style="font-size:0.84rem;color:var(--muted);">Ref: <strong>${esc(formDraft.id)}</strong> • ${new Date().toLocaleDateString()} ${formDraft.toPresident ? '• <span class="badge red">→ RAIS</span>' : ''}</div>
             </div>
-            <p><strong>${isSw ? "Mwanafunzi" : "Student"}:</strong> ${c.studentName} (${c.reg})</p>
-            <p style="margin-top:6px;"><strong>${isSw ? "Tukio" : "Case"}:</strong> ${c.title}</p>
-            <p style="margin-top:6px;"><strong>${isSw ? "Maelezo" : "Details"}:</strong> ${c.desc}</p>
-            <p style="margin-top:6px;"><strong>${isSw ? "Mrejesho" : "Response"}:</strong> ${c.studentResponse}</p>
+            <p><strong>${isSw ? "Mwanafunzi" : "Student"}:</strong> ${esc(formDraft.studentName)} (${esc(formDraft.reg)})</p>
+            <p style="margin-top:6px;"><strong>${isSw ? "Tukio" : "Case"}:</strong> <span id="pv-title">${esc(formDraft.title)}</span></p>
+            <p style="margin-top:6px;"><strong>${isSw ? "Maelezo" : "Details"}:</strong> <span id="pv-desc">${esc(formDraft.desc)}</span></p>
+            <p style="margin-top:6px;"><strong>${isSw ? "Mrejesho" : "Response"}:</strong> <span id="pv-resp">${esc(formDraft.studentResponse)}</span></p>
             <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:30px;flex-wrap:wrap;gap:20px;">
               <div>
                 <div style="height:54px;display:flex;align-items:center;">
-                  ${m.sig ? `<img src="${m.sig}" style="max-height:52px;object-fit:contain;">` : `<span style="border-bottom:1px solid #333;padding:0 16px;">${m.officer}</span>`}
+                  ${formDraft.ministerSigned && m.sig ? `<img src="${m.sig}" style="max-height:52px;object-fit:contain;">` : `<span style="border-bottom:1px solid #333;padding:0 16px;">${formDraft.ministerSigned ? esc(m.officer) : "_________________"}</span>`}
                 </div>
-                <div style="font-size:0.8rem;font-weight:700;">${m.officer} (${m.reg})</div>
+                <div style="font-size:0.8rem;font-weight:700;">${isSw ? "Sahihi ya Waziri" : "Minister"}: ${esc(m.officer)} (${esc(m.reg)})</div>
               </div>
+              ${(formDraft.toPresident || formDraft.presidentSigned || sessionMinistry === "president") ? `
+                <div>
+                  <div style="height:54px;display:flex;align-items:center;">
+                    ${formDraft.presidentSigned && pres.sig ? `<img src="${pres.sig}" style="max-height:52px;object-fit:contain;">` : `<span style="border-bottom:1px solid #333;padding:0 16px;">${formDraft.presidentSigned ? esc(pres.officer) : "_________________"}</span>`}
+                  </div>
+                  <div style="font-size:0.8rem;font-weight:700;color:var(--red);">${isSw ? "Sahihi ya Rais" : "President"}: ${esc(pres.officer)}</div>
+                </div>
+              ` : ""}
               <div class="stamp-box">${b.stamp ? `<img src="${b.stamp}" alt="Seal">` : "MCCOHASSO<br>SEAL"}</div>
             </div>
           </div>
@@ -1858,10 +2077,27 @@
           }));
         }
 
+        const prevTrCount = state.transfers.length;
+        const prevCaseCount = state.cases.length;
+        const prevDocCount = state.docs.length;
+        const hadPrev = window._sbSyncedOnce;
+        window._sbSyncedOnce = true;
+
         saveState();
         syncChrome();
         if (sessionMinistry) renderPortal();
         subscribeRealtime();
+
+        if (hadPrev && sessionMinistry) {
+          const newIn = state.transfers.filter(t => t.to === sessionMinistry).length;
+          const prevIn = (window._prevInboxCount ?? newIn);
+          if (newIn > prevIn) {
+            notifyLiveEvent(state.lang === "sw" ? "Kazi / Nyaraka Mpya" : "New Dispatch", state.lang === "sw" ? "Kuna ujumbe mpya umeingia." : "A new task arrived.");
+          }
+          window._prevInboxCount = newIn;
+        } else if (sessionMinistry) {
+          window._prevInboxCount = state.transfers.filter(t => t.to === sessionMinistry).length;
+        }
       } catch (e) {
         console.warn("Supabase sync skipped:", e);
       }
@@ -1991,6 +2227,24 @@
       );
     }
 
+
+    async function deleteRecordByGov(table, column, value, label) {
+      if (!canManageGovernance()) return toast("Ruhusa hii ni ya Rais au Waziri wa Habari pekee.");
+      if (!confirm(`Futa ${label} (${value})?`)) return;
+      if (table === "cases") state.cases = state.cases.filter(x => x[column] !== value);
+      if (table === "docs") state.docs = state.docs.filter(x => x[column] !== value);
+      if (table === "transfers") state.transfers = state.transfers.filter(x => x[column] !== value);
+      if (table === "audit_logs") state.auditLogs = state.auditLogs.filter(x => x[column] !== value);
+      saveState();
+      if (isOnlineMode && sbClient) {
+        const { error } = await sbClient.from(table).delete().eq(column, value);
+        if (error) toast("Delete DB: " + error.message);
+      }
+      addAudit(sessionMinistry, "DELETE_" + table.toUpperCase(), value);
+      renderPortal();
+      toast("Imefutwa.");
+    }
+
     async function pushBrandingToSupabase() {
       if (!isOnlineMode || !sbClient || !canManageBranding()) return false;
       try {
@@ -2000,6 +2254,7 @@
           banner_url: b.banner,
           logo_url: b.logo,
           stamp_url: b.stamp,
+          watermark_type: b.watermarkType || "text",
           watermark_photo_url: b.watermarkPhoto,
           watermark_text: b.watermarkText,
           academic_year: state.academicYear,
@@ -2017,6 +2272,11 @@
     syncChrome();
     syncAuthEmailHint();
     syncFromSupabase();
+    setInterval(() => {
+      if (isOnlineMode && sbClient && document.visibilityState === "visible") {
+        syncFromSupabase();
+      }
+    }, 10000);
   </script>
 
 </body>
