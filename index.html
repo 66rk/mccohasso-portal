@@ -371,6 +371,60 @@
     </div>
   </div>
 
+  
+  <!-- CHANGE MY PASSWORD MODAL (SUPABASE AUTH + LOCAL) -->
+  <div class="modal-backdrop" id="change-pass-modal">
+    <div class="glass modal-card anim-in">
+      <h3 style="color:var(--green-dark); margin-bottom:8px;">Badili Nenosiri Langu</h3>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
+        Hii itabadili nenosiri la akaunti yako ya sasa kwenye Supabase Auth (ikiwa upo online) na kwenye kivinjari.
+      </p>
+      <form onsubmit="submitChangeMyPassword(event)">
+        <div style="margin-bottom:10px;">
+          <label for="cp-new-pass">Nenosiri Jipya (angalau herufi 6)</label>
+          <input type="password" id="cp-new-pass" required minlength="6" />
+        </div>
+        <div style="margin-bottom:14px;">
+          <label for="cp-confirm-pass">Thibitisha Nenosiri Jipya</label>
+          <input type="password" id="cp-confirm-pass" required minlength="6" />
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary" style="flex:1;" type="submit">Hifadhi Nenosiri</button>
+          <button class="btn btn-outline" type="button" onclick="closeChangePasswordModal()">Funga</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PRESIDENT ADMIN RESET PASSWORD MODAL -->
+  <div class="modal-backdrop" id="admin-reset-modal">
+    <div class="glass modal-card anim-in">
+      <h3 style="color:var(--red); margin-bottom:8px;">Reset Password ya Wizara (Rais Pekee)</h3>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
+        Inaita Edge Function ya <code>admin-reset-password</code> kwenye Supabase ili kubadili nenosiri la wizara moja kwa moja kwenye seva.
+      </p>
+      <form onsubmit="submitAdminResetPassword(event)">
+        <input type="hidden" id="ar-target-code" />
+        <div style="margin-bottom:10px;">
+          <label>Wizara Lengwa</label>
+          <input type="text" id="ar-target-label" readonly style="background:#eef6f0;font-weight:700;" />
+        </div>
+        <div style="margin-bottom:10px;">
+          <label for="ar-new-pass">Nenosiri Jipya la Muda (angalau herufi 8)</label>
+          <input type="text" id="ar-new-pass" required minlength="8" />
+        </div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;margin-bottom:14px;cursor:pointer;">
+          <input type="checkbox" id="ar-force-change" checked style="width:auto;" />
+          <span>Lazimisha kubadili nenosiri atakapoingia (1X)</span>
+        </label>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-danger" style="flex:1;" type="submit">Tuma Reset Kwenye Supabase</button>
+          <button class="btn btn-outline" type="button" onclick="closeAdminResetModal()">Funga</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast"></div>
 
   <!-- FIXED FOOTER -->
@@ -825,7 +879,10 @@
                 <div><label>${s.dpUpload}</label><input type="file" accept="image/*" onchange="uploadProfileImage(event,'dp')" /></div>
                 <div><label>${s.sigUpload}</label><input type="file" accept="image/*" onchange="uploadProfileImage(event,'sig')" /></div>
               </div>
-              <button class="btn btn-primary" type="submit">${s.saveProfile}</button>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button class="btn btn-primary" type="submit">${s.saveProfile}</button>
+                <button class="btn btn-outline" type="button" onclick="openChangePasswordModal()">Badili Nenosiri Langu</button>
+              </div>
             </form>
           </div>
 
@@ -1235,7 +1292,9 @@
                     <td>${m.username}</td>
                     <td>${m.oneTimePass ? '<span class="badge gold">1X</span>' : '<span class="badge">SET</span>'}</td>
                     <td>
-                      <button class="btn btn-sm btn-outline" onclick="issueOneTimeReset('${m.code}')">1X Reset</button>
+                      ${sessionMinistry === "president"
+                        ? `<button class="btn btn-sm btn-danger" onclick="openAdminResetModal('${m.code}')">Reset SB</button>`
+                        : `<button class="btn btn-sm btn-outline" onclick="issueOneTimeReset('${m.code}')">1X Reset</button>`}
                       ${m.code !== "president" ? `<button class="btn btn-sm btn-danger" onclick="deleteMinistry('${m.code}')">Del</button>` : ""}
                     </td>
                   </tr>
@@ -1347,7 +1406,109 @@
     }
 
 
-    // Real Supabase Online Sync Helper (graceful fallback to localStorage if keys not set)
+
+    function openChangePasswordModal() {
+      document.getElementById("cp-new-pass").value = "";
+      document.getElementById("cp-confirm-pass").value = "";
+      document.getElementById("change-pass-modal").style.display = "flex";
+    }
+
+    function closeChangePasswordModal() {
+      document.getElementById("change-pass-modal").style.display = "none";
+    }
+
+    async function submitChangeMyPassword(e) {
+      e.preventDefault();
+      const p1 = document.getElementById("cp-new-pass").value;
+      const p2 = document.getElementById("cp-confirm-pass").value;
+      if (p1 !== p2) return toast(state.lang === "sw" ? "Nenosiri hayafanani." : "Passwords do not match.");
+      if (p1.length < 6) return toast(state.lang === "sw" ? "Tumia angalau herufi 6." : "Use at least 6 characters.");
+
+      const m = getMinistry(sessionMinistry);
+      if (!m) return;
+
+      if (isOnlineMode && sbClient?.auth) {
+        const { data: sessData } = await sbClient.auth.getSession();
+        if (!sessData?.session) {
+          return toast("Huna session ya Supabase Auth. Ingia tena ukiwa na Supabase Auth.");
+        }
+        const { error } = await sbClient.auth.updateUser({ password: p1 });
+        if (error) {
+          return toast("Supabase error: " + error.message);
+        }
+      }
+
+      m.pass = p1;
+      m.oneTimePass = false;
+      m.mustChangePass = false;
+      saveState();
+      addAudit(sessionMinistry, "SELF_PASSWORD_CHANGED", m.username);
+      closeChangePasswordModal();
+      renderPortal();
+      toast(state.lang === "sw" ? "Nenosiri limebadilishwa kwenye Supabase na kifaa." : "Password updated on Supabase & device.");
+    }
+
+    function openAdminResetModal(code) {
+      if (sessionMinistry !== "president") {
+        return toast("Ruhusa hii ni ya Rais pekee.");
+      }
+      const m = getMinistry(code);
+      if (!m) return;
+      document.getElementById("ar-target-code").value = code;
+      document.getElementById("ar-target-label").value = `${state.lang === "sw" ? m.name_sw : m.name_en} (${code}@mccohasso.local)`;
+      document.getElementById("ar-new-pass").value = "MCC-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      document.getElementById("ar-force-change").checked = true;
+      document.getElementById("admin-reset-modal").style.display = "flex";
+    }
+
+    function closeAdminResetModal() {
+      document.getElementById("admin-reset-modal").style.display = "none";
+    }
+
+    async function submitAdminResetPassword(e) {
+      e.preventDefault();
+      if (sessionMinistry !== "president") {
+        return toast("Ruhusa hii ni ya Rais pekee.");
+      }
+      const targetCode = document.getElementById("ar-target-code").value;
+      const newPassword = document.getElementById("ar-new-pass").value.trim();
+      const forceChange = document.getElementById("ar-force-change").checked;
+      if (newPassword.length < 8) return toast("Nenosiri liwe angalau herufi 8.");
+
+      if (!isOnlineMode || !sbClient?.functions) {
+        return toast("Supabase Edge Function haipatikani katika hali ya LOCAL.");
+      }
+
+      const { data: sessData } = await sbClient.auth.getSession();
+      const accessToken = sessData?.session?.access_token;
+      if (!accessToken) {
+        return toast("Ingia kwanza kwa akaunti ya Rais ya Supabase Auth.");
+      }
+
+      const { data, error } = await sbClient.functions.invoke("admin-reset-password", {
+        body: { targetCode, newPassword, forceChange },
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+
+      if (error || !data?.ok) {
+        return toast("Imeshindikana (Edge Function): " + (error?.message || data?.error || "Hakikisha admin-reset-password ipo deployed."));
+      }
+
+      const m = getMinistry(targetCode);
+      if (m) {
+        m.pass = newPassword;
+        m.oneTimePass = forceChange;
+        m.mustChangePass = forceChange;
+        saveState();
+      }
+      addAudit("president", "ADMIN_PASSWORD_RESET_SB", targetCode);
+      closeAdminResetModal();
+      renderPortal();
+      alert(`Nenosiri la ${targetCode} limebadilishwa kwenye Supabase Auth:\n${newPassword}`);
+    }
+
+
+        // Real Supabase Online Sync Helper (graceful fallback to localStorage if keys not set)
     let sbClient = null;
     let isOnlineMode = false;
 
