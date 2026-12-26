@@ -580,6 +580,7 @@
           banner: "MCCOHASSO BUNNER.png",
           logo: "LOGO.png",
           stamp: "",
+          watermarkType: "text",
           watermarkPhoto: "",
           watermarkText: "MCCOHASSO • OFFICIAL"
         },
@@ -927,7 +928,7 @@
       `;
     }
 
-    function saveProfile(e) {
+    async function saveProfile(e) {
       e.preventDefault();
       const reg = normalizeReg(document.getElementById("prof-reg").value);
       if (!REG_REGEX.test(reg)) return toast(STR[state.lang].regErr);
@@ -936,21 +937,31 @@
       m.phone = document.getElementById("prof-phone").value.trim();
       m.reg = reg;
       saveState();
+      const sbOk = await pushMinistryProfileToSupabase(m);
       addAudit(sessionMinistry, "UPDATE_PROFILE", reg);
       syncChrome();
       renderPortal();
-      toast(state.lang === "sw" ? "Wasifu umehifadhiwa." : "Profile saved.");
+      toast(
+        sbOk
+          ? (state.lang === "sw" ? "Wasifu umehifadhiwa kwenye Supabase na kifaa." : "Profile saved to Supabase & device.")
+          : (state.lang === "sw" ? "Wasifu umehifadhiwa ndani ya kifaa (hakikisha RLS ya ministries inaruhusu update)." : "Profile saved locally (check ministries RLS policy).")
+      );
     }
 
     function uploadProfileImage(e, field) {
       const file = e.target.files[0];
       if (!file) return;
       const r = new FileReader();
-      r.onload = () => {
-        getMinistry(sessionMinistry)[field] = r.result;
+      r.onload = async () => {
+        const m = getMinistry(sessionMinistry);
+        const folder = field === "dp" ? "avatars" : "signatures";
+        const url = await uploadToStorageBucket(folder, file, r.result);
+        m[field] = url;
         saveState();
+        await pushMinistryProfileToSupabase(m);
         addAudit(sessionMinistry, "UPLOAD_" + field.toUpperCase(), sessionMinistry);
         renderPortal();
+        toast(state.lang === "sw" ? "Picha imehifadhiwa na kusawazishwa." : "Image saved and synced.");
       };
       r.readAsDataURL(file);
     }
@@ -1170,7 +1181,9 @@
         </div>
         <div class="official-sheet">
           <div class="watermark-layer">
-            ${b.watermarkPhoto ? `<img src="${b.watermarkPhoto}" alt="WM">` : (b.watermarkText || "MCCOHASSO")}
+            ${(b.watermarkType === "image")
+              ? (b.watermarkPhoto ? `<img src="${b.watermarkPhoto}" alt="WM">` : "")
+              : (b.watermarkText || "MCCOHASSO")}
           </div>
           <div class="sheet-content">
             <div style="text-align:center;border-bottom:2px solid var(--green);padding-bottom:10px;margin-bottom:14px;">
@@ -1255,11 +1268,29 @@
         <div class="grid-2">
           <div class="glass card">
             <h3 style="color:var(--green-dark);margin-bottom:10px;">${isSw ? "Picha, Muhuri & Watermark" : "Branding, Seal & Watermark"}</h3>
-            <label>Banner</label><input type="file" accept="image/*" onchange="uploadBrand(event,'banner')" style="margin-bottom:8px;" />
-            <label>Logo</label><input type="file" accept="image/*" onchange="uploadBrand(event,'logo')" style="margin-bottom:8px;" />
-            <label>${isSw ? "Muhuri" : "Seal"}</label><input type="file" accept="image/*" onchange="uploadBrand(event,'stamp')" style="margin-bottom:8px;" />
-            <label>Watermark Image</label><input type="file" accept="image/*" onchange="uploadBrand(event,'watermarkPhoto')" style="margin-bottom:8px;" />
-            <label>Watermark Text</label><input value="${state.branding.watermarkText}" onchange="state.branding.watermarkText=this.value;saveState();" />
+            <form onsubmit="saveBrandingSettings(event)">
+              <label>Banner</label><input type="file" accept="image/*" onchange="stageBrandFile(event,'banner')" style="margin-bottom:8px;" />
+              <label>Logo</label><input type="file" accept="image/*" onchange="stageBrandFile(event,'logo')" style="margin-bottom:8px;" />
+              <label>${isSw ? "Muhuri" : "Seal"}</label><input type="file" accept="image/*" onchange="stageBrandFile(event,'stamp')" style="margin-bottom:8px;" />
+
+              <label style="margin-top:6px;">${isSw ? "Chagua Aina ya Watermark" : "Watermark Type"}</label>
+              <select id="wm-type-select" onchange="toggleWatermarkInputMode()" style="margin-bottom:8px;">
+                <option value="text" ${(state.branding.watermarkType || "text") === "text" ? "selected" : ""}>${isSw ? "Maandishi (Text)" : "Text"}</option>
+                <option value="image" ${state.branding.watermarkType === "image" ? "selected" : ""}>${isSw ? "Picha (Image)" : "Image"}</option>
+              </select>
+
+              <div id="wm-text-wrap" style="display:${(state.branding.watermarkType || "text") === "text" ? "block" : "none"};margin-bottom:8px;">
+                <label>Watermark Text</label>
+                <input id="wm-text-input" value="${state.branding.watermarkText || "MCCOHASSO • OFFICIAL"}" />
+              </div>
+
+              <div id="wm-image-wrap" style="display:${state.branding.watermarkType === "image" ? "block" : "none"};margin-bottom:10px;">
+                <label>Watermark Image</label>
+                <input type="file" accept="image/*" onchange="stageBrandFile(event,'watermarkPhoto')" />
+              </div>
+
+              <button class="btn btn-primary" type="submit">${isSw ? "Hifadhi Mabadiliko (Save Branding)" : "Save Branding"}</button>
+            </form>
           </div>
 
           <div class="glass card">
@@ -1360,7 +1391,7 @@
             <h3 style="color:var(--green-dark);">Audit Log (President Only)</h3>
             <div style="display:flex;gap:10px;align-items:center;">
               <button class="btn btn-sm btn-outline" onclick="exportAuditCsv()">Export CSV</button>
-              <label style="margin:0;display:flex;align-items:center;gap:6px;"><input type="checkbox" ${state.autoLogoutEnabled ? "checked" : ""} onchange="state.autoLogoutEnabled=this.checked;saveState();" style="width:auto;" /> Auto-Logout (60s)</label>
+              <label style="margin:0;display:flex;align-items:center;gap:6px;"><input id="audit-auto-logout-cb" type="checkbox" ${state.autoLogoutEnabled ? "checked" : ""} style="width:auto;" /> Auto-Logout (60s)</label><button class="btn btn-sm btn-primary" onclick="saveAuditSettings()">Save</button>
             </div>
           </div>
           <div style="overflow-x:auto;">
@@ -1541,6 +1572,11 @@
           state.branding.stamp = bRows.stamp_url || state.branding.stamp;
           state.branding.watermarkPhoto = bRows.watermark_photo_url || state.branding.watermarkPhoto;
           state.branding.watermarkText = bRows.watermark_text || state.branding.watermarkText;
+          if (bRows.watermark_photo_url && !bRows.watermark_text) {
+            state.branding.watermarkType = "image";
+          } else if (bRows.watermark_text) {
+            state.branding.watermarkType = state.branding.watermarkType || "text";
+          }
           state.academicYear = bRows.academic_year || state.academicYear;
           state.autoLogoutEnabled = bRows.auto_logout_enabled ?? state.autoLogoutEnabled;
         }
@@ -1585,21 +1621,118 @@
       }
     }
 
+
+    let draftBranding = {};
+
+    function toggleWatermarkInputMode() {
+      const mode = document.getElementById("wm-type-select")?.value || "text";
+      const tWrap = document.getElementById("wm-text-wrap");
+      const iWrap = document.getElementById("wm-image-wrap");
+      if (tWrap) tWrap.style.display = mode === "text" ? "block" : "none";
+      if (iWrap) iWrap.style.display = mode === "image" ? "block" : "none";
+    }
+
+    function stageBrandFile(e, key) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        draftBranding[key] = { file, dataUrl: r.result };
+        toast(state.lang === "sw" ? "Faili limeandaliwa. Bonyeza Save Branding kuhifadhi." : "File staged. Click Save Branding.");
+      };
+      r.readAsDataURL(file);
+    }
+
+    async function saveBrandingSettings(e) {
+      e.preventDefault();
+      const wmType = document.getElementById("wm-type-select")?.value || "text";
+      const wmText = document.getElementById("wm-text-input")?.value ?? state.branding.watermarkText;
+      state.branding.watermarkType = wmType;
+      state.branding.watermarkText = wmText.trim() || "MCCOHASSO • OFFICIAL";
+
+      const mapFolder = {
+        banner: "branding",
+        logo: "branding",
+        stamp: "seals",
+        watermarkPhoto: "watermarks"
+      };
+
+      for (const key of Object.keys(draftBranding)) {
+        const item = draftBranding[key];
+        if (!item) continue;
+        const url = await uploadToStorageBucket(mapFolder[key] || "branding", item.file, item.dataUrl);
+        state.branding[key] = url;
+      }
+      draftBranding = {};
+
+      saveState();
+      applyBranding();
+      const ok = await pushBrandingToSupabase();
+      addAudit(sessionMinistry, "SAVE_BRANDING", wmType);
+      renderPortal();
+      toast(
+        ok
+          ? (state.lang === "sw" ? "Branding na Watermark vimehifadhiwa kwenye Supabase." : "Branding & Watermark saved to Supabase.")
+          : (state.lang === "sw" ? "Branding imehifadhiwa ndani ya kifaa (angalia RLS ya branding)." : "Branding saved locally (check branding RLS).")
+      );
+    }
+
+    async function pushMinistryProfileToSupabase(m) {
+      if (!isOnlineMode || !sbClient || !m) return false;
+      try {
+        const payload = {
+          officer: m.officer,
+          phone: m.phone,
+          reg: m.reg,
+          dp_url: m.dp || "",
+          sig_url: m.sig || ""
+        };
+        let query = sbClient.from("ministries").update(payload);
+        if (m.auth_user_id) {
+          query = query.eq("auth_user_id", m.auth_user_id);
+        } else {
+          query = query.eq("code", m.code);
+        }
+        const { error } = await query;
+        return !error;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function saveAuditSettings() {
+      const cb = document.getElementById("audit-auto-logout-cb");
+      state.autoLogoutEnabled = Boolean(cb?.checked);
+      saveState();
+      const ok = await pushBrandingToSupabase();
+      addAudit("president", "SAVE_AUDIT_SETTINGS", state.autoLogoutEnabled ? "AUTO_ON" : "AUTO_OFF");
+      toast(
+        ok
+          ? (state.lang === "sw" ? "Mipangilio ya Audit imehifadhiwa kwenye Supabase." : "Audit settings saved to Supabase.")
+          : (state.lang === "sw" ? "Mipangilio imehifadhiwa ndani ya kifaa." : "Audit settings saved locally.")
+      );
+    }
+
     async function pushBrandingToSupabase() {
-      if (!isOnlineMode || !sbClient || !canManageBranding()) return;
-      const b = state.branding;
-      await sbClient.from("branding").upsert({
-        id: 1,
-        banner_url: b.banner,
-        logo_url: b.logo,
-        stamp_url: b.stamp,
-        watermark_photo_url: b.watermarkPhoto,
-        watermark_text: b.watermarkText,
-        academic_year: state.academicYear,
-        auto_logout_enabled: state.autoLogoutEnabled,
-        updated_by: sessionMinistry,
-        updated_at: new Date().toISOString()
-      });
+      if (!isOnlineMode || !sbClient || !canManageBranding()) return false;
+      try {
+        const b = state.branding;
+        const { error } = await sbClient.from("branding").upsert({
+          id: 1,
+          banner_url: b.banner,
+          logo_url: b.logo,
+          stamp_url: b.stamp,
+          watermark_photo_url: b.watermarkPhoto,
+          watermark_text: b.watermarkText,
+          academic_year: state.academicYear,
+          auto_logout_enabled: state.autoLogoutEnabled,
+          updated_by: sessionMinistry,
+          updated_at: new Date().toISOString()
+        });
+        return !error;
+      } catch (_) {
+        return false;
+      }
     }
 
     initSupabaseIfConfigured();
